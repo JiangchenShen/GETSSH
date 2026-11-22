@@ -838,6 +838,9 @@
       "disconnecting": "Disconnecting...",
       "connecting": "Connecting...",
       "failed": "Couldn't connect. Try again.",
+      "keyFileUnavailable": "GETSSH couldn't read the saved private key file. Choose an available key or select password authentication.",
+      "savedKeyUnavailable": "The saved private key couldn't be loaded. Choose an available key from this workspace or select password authentication.",
+      "savedCredentialsUnavailable": "The saved credentials couldn't be loaded. Check this connection's authentication settings and try again.",
       "connectBtn": "Connect",
       "loadingProfiles": "Loading saved hosts…",
       "protocol": {

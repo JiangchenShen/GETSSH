@@ -957,6 +957,9 @@
       "disconnecting": "正在断开连接...",
       "connecting": "正在连接...",
       "failed": "无法连接，请重试。",
+      "keyFileUnavailable": "无法读取之前选择的私钥文件。请选择可用的私钥，或重新选择密码认证。",
+      "savedKeyUnavailable": "无法读取已保存的私钥。请在当前工作区选择可用的私钥，或选择密码认证。",
+      "savedCredentialsUnavailable": "无法读取已保存的凭据。请检查此连接的认证设置后重试。",
       "connectBtn": "连接",
       "loadingProfiles": "正在读取已保存主机…",
       "protocol": {

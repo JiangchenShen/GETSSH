@@ -134,6 +134,27 @@ describe('connection attempt lifecycle', () => {
     expect(replace).not.toHaveBeenCalled();
   });
 
+  it.each([
+    [{ privateKeyPath: '/temp/missing-key' }, 'not_found', 'connection.keyFileUnavailable'],
+    [{ privateKeyPath: '/temp/unreadable-key' }, 'io', 'connection.keyFileUnavailable'],
+    [{ keyId: 'saved-key' }, 'not_found', 'connection.savedKeyUnavailable'],
+  ])('opens the same saved profile for repair in the original split', async (auth, code, message) => {
+    openSplit('work');
+    const saved = { id: 'saved', host: 'saved.example.test', username: 'user', ...auth };
+    mocks.session.sessions = [saved];
+    mocks.session.profilesWorkspaceId = 'current';
+    connect.mockResolvedValue({ success: false, error: `The saved credentials could not be read (${code})` });
+
+    await manager.handleConnect(saved);
+
+    expect(mocks.session.selectedSessionIndex).toBe(0);
+    expect(mocks.session.error).toBe(message);
+    expect(mocks.session.activeTabId).toBe('work');
+    expect(mocks.session.activePaneId).toBe('work-empty');
+    expect(replace).not.toHaveBeenCalled();
+    expect(connect).toHaveBeenCalledTimes(1);
+  });
+
   it('releases the pending state after an IPC rejection and allows retry', async () => {
     connect.mockRejectedValueOnce(new Error('Connection service unavailable'));
     await expect(manager.handleConnect(host)).resolves.toBeUndefined();

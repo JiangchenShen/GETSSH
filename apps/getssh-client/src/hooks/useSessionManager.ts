@@ -88,9 +88,25 @@ export const useSessionManager = () => {
       return stayedInWorkspace() && current.activeTabId === originTabId
         && current.activePaneId === originPaneId && current.selectedSessionIndex === originEditor;
     };
-    const reportFailure = (message: string) => {
+    const reportFailure = (reason: string) => {
       if (!stayedInWorkspace()) return;
+      const missingSavedCredential = reason === 'The saved credentials could not be read (not_found)'
+        || (Boolean(targetSession.privateKeyPath) && reason === 'The saved credentials could not be read (io)');
+      const message = missingSavedCredential
+        ? t(targetSession.keyId ? 'connection.savedKeyUnavailable'
+          : targetSession.privateKeyPath ? 'connection.keyFileUnavailable' : 'connection.savedCredentialsUnavailable')
+        : reason;
       setError(message);
+      if (missingSavedCredential && originEditor === null && canReveal() && targetSession.id) {
+        const workspace = useWorkspaceStore.getState();
+        const current = useSessionStore.getState();
+        const index = current.sessions.findIndex(profile => profile.id === targetSession.id && !profile.isDraft && !profile.isQuickConnect);
+        if (!workspace.isSwitching && !workspace.isVaultLocked
+            && current.profilesWorkspaceId === connectionWorkspaceId && index >= 0) {
+          setSelectedSessionIndex(index);
+          return;
+        }
+      }
       // Direct connections from Command Center have no form to show their error in a split.
       if (originTabId && originEditor === null) {
         useAppStore.getState().addToast(message, 'error');

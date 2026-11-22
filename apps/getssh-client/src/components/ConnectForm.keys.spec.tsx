@@ -110,6 +110,23 @@ describe('stored keys in the connection form', () => {
     expect(saveProfiles).toHaveBeenCalledTimes(1);
   });
 
+  it('clears the old file reference when password authentication is explicitly selected', async () => {
+    useSessionStore.getState().setSessions([{ ...server, authType: 'password', hasPassword: true }]);
+    const pending = deferred<boolean>();
+    saveProfiles.mockReturnValueOnce(pending.promise);
+    await act(async () => root.render(<Harness />));
+    await click('connection.password');
+    await submitConnection();
+
+    expect(saveProfiles).toHaveBeenCalledExactlyOnceWith({ workspaceId: 'current', payload: [expect.objectContaining({
+      id: 'server', authType: 'password', privateKeyPath: null,
+    })] });
+    expect(saveProfiles.mock.calls[0][0].payload[0]).not.toHaveProperty('password');
+    expect(sshConnect).not.toHaveBeenCalled();
+    await act(async () => pending.resolve(true));
+    expect(sshConnect).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ profileId: 'server', privateKeyPath: undefined }));
+  });
+
   it('R51 connects an unchanged saved server with an omitted keyId without saving', async () => {
     // Connections created in this run can omit keyId; persisted ones have keyId: null.
     useSessionStore.getState().setSessions([{ ...server, keyId: undefined }]);

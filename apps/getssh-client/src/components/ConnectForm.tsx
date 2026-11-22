@@ -410,7 +410,9 @@ export const ConnectForm: React.FC<ConnectFormProps> = ({
                   <div className="ui-section-enter flex items-center gap-3 rounded-xl border border-ok/20 bg-ok/5 px-4 py-3 text-[11px] text-ink-2"><Check className="h-4 w-4 text-ok" />{t('connection.localAuthHint')}</div>
                 ) : <>
                   {!isTelnet && <div className="connection-segments mb-3" role="group" aria-label={t('connection.authMethod')}>
-                    <button type="button" aria-pressed={!localSession.authType || localSession.authType === 'password'} onClick={() => handleUpdate({ authType: 'password', ...(localSession.keyId ? { keyId: null } : {}) })}>{t('connection.password')}</button>
+                    <button type="button" aria-pressed={!localSession.authType || localSession.authType === 'password'} onClick={() => handleUpdate({
+                      authType: 'password', keyId: null, privateKeyPath: null, passphrase: undefined,
+                    })}>{t('connection.password')}</button>
                     <button type="button" aria-pressed={localSession.authType === 'key'} onClick={() => handleUpdate({ authType: 'key' })}>{t('connection.privateKey')}</button>
                   </div>}
                   {isTelnet || !localSession.authType || localSession.authType === 'password' ? (
