@@ -10,7 +10,6 @@ const primaryButtonClass = `${settingButtonClass} border-primary/30 bg-primary/1
 
 export function SnippetLibrary() {
   const { t } = useTranslation();
-  const titleId = useId();
   const nameId = useId();
   const codeId = useId();
   const phase = useAppLockStore(state => state.state?.phase);
@@ -81,12 +80,15 @@ export function SnippetLibrary() {
   if (phase !== 'ready') return null;
 
   return (
-    <section aria-labelledby={titleId} className="min-w-0">
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 id={titleId} className="text-lg font-semibold text-ink">{t('toolbox.snippets.title')}</h2>
-          <p className="mt-1 text-sm text-ink-2">{t('toolbox.snippets.description')}</p>
-        </div>
+    <section aria-label={t('toolbox.snippets.title')} className="min-w-0">
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        {status === 'ready' && (
+          <label className="relative min-w-0 flex-[1_1_15rem]">
+            <Search size={16} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-ink-3" aria-hidden="true" />
+            <input type="search" value={query} disabled={!!deleteId} onChange={event => setQuery(event.target.value)}
+              className={`${settingFieldClass} ps-9`} aria-label={t('toolbox.snippets.search')} placeholder={t('toolbox.snippets.search')} />
+          </label>
+        )}
         <button ref={addButton} type="button" className={primaryButtonClass} disabled={status !== 'ready' || saving || !!draft || !!deleteId}
           onClick={event => {
             invoker.current = event.currentTarget;
@@ -110,7 +112,7 @@ export function SnippetLibrary() {
         <>
           {draft && (
             <form onSubmit={save} className="management-list mb-4 grid gap-3 p-4">
-              <h3 className="text-sm font-semibold text-ink">{t(snippets.some(snippet => snippet.id === draft.id) ? 'toolbox.snippets.editTitle' : 'toolbox.snippets.add')}</h3>
+              <h2 className="text-sm font-semibold text-ink">{t(snippets.some(snippet => snippet.id === draft.id) ? 'toolbox.snippets.editTitle' : 'toolbox.snippets.add')}</h2>
               <div>
                 <label htmlFor={nameId} className="mb-1 block text-xs font-medium text-ink-2">{t('toolbox.snippets.name')}</label>
                 <input id={nameId} value={draft.name} autoFocus required maxLength={120} disabled={saving}
@@ -128,18 +130,12 @@ export function SnippetLibrary() {
             </form>
           )}
 
-          <label className="relative mb-3 block">
-            <Search size={16} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-ink-3" aria-hidden="true" />
-            <input type="search" value={query} disabled={!!deleteId} onChange={event => setQuery(event.target.value)}
-              className={`${settingFieldClass} ps-9`} aria-label={t('toolbox.snippets.search')} placeholder={t('toolbox.snippets.search')} />
-          </label>
-
           {results.length ? (
             <ul className="management-list">
               {results.map(snippet => (
                 <li key={snippet.id} className="management-list-row px-4 py-3">
                   <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="min-w-0 break-words text-sm font-semibold text-ink">{snippet.name}</h3>
+                    <h2 className="min-w-0 break-words text-sm font-semibold text-ink">{snippet.name}</h2>
                     <div className="flex flex-wrap gap-1.5" role="group" aria-label={snippet.name}>
                       <button type="button" className={settingButtonClass} onClick={() => void copy(snippet.code)}>
                         <Copy size={13} aria-hidden="true" />{t('toolbox.snippets.copy')}

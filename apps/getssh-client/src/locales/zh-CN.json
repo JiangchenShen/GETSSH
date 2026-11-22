@@ -1014,6 +1014,7 @@
     },
     "toolbox": {
       "title": "运维工具箱",
+      "back": "返回工具箱",
       "snippets": {
         "title": "代码片段",
         "description": "在本机保存常用命令和脚本，供所有工作区使用。",

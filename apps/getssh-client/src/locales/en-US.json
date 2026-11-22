@@ -895,6 +895,7 @@
     },
     "toolbox": {
       "title": "Toolbox",
+      "back": "Back to toolbox",
       "snippets": {
         "title": "Code snippets",
         "description": "Save commands and scripts on this device for use in any workspace.",
