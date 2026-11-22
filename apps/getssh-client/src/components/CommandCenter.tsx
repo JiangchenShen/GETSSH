@@ -283,10 +283,6 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({ isOpen, onClose, o
 
     // Add fallback for pure SSH string
     if (q.includes('@') && results.length === 0) {
-      let username = '';
-      let host = q;
-      [username, host] = q.split('@');
-      
       results.push({
         id: 'quick-connect',
         type: 'host',
@@ -294,13 +290,13 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({ isOpen, onClose, o
         icon: <TerminalIcon className="w-4 h-4 text-ink-3" />,
         onSelect: () => {
           onClose();
-          onConnect({ host, username, protocol: 'ssh' });
+          window.dispatchEvent(new CustomEvent('app:create-session', { detail: q }));
         }
       });
     }
 
     return wrapSelect(results);
-  }, [searchQuery, baseItems, fuse, onClose, onConnect, t]);
+  }, [searchQuery, baseItems, fuse, onClose, t]);
 
   // Reset activeIndex when searchQuery changes
   useEffect(() => {
