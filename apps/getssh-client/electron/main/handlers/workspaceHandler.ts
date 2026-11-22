@@ -231,6 +231,9 @@ export function setupWorkspaceHandlers() {
     // We must ensure atomic safety during the transition to prevent partial tearing.
     switchesInProgress++;
     try {
+      for (const listener of workspaceSwitchListeners) {
+        try { listener(); } catch (error) { console.error('[Workspace IPC] Switch listener failed:', error); }
+      }
       const getsshRoot = path.join(os.homedir(), '.getssh');
       const wsPath = resolveWorkspaceDir(targetWorkspaceId);
 
@@ -338,6 +341,13 @@ export function setupWorkspaceHandlers() {
  * one. cryptoHandler refuses saves while this is not 0.
  */
 let switchesInProgress = 0;
+const workspaceSwitchListeners = new Set<() => void>();
+
+/** Active jobs must stop as soon as a switch begins, while the old workspace is still in scope. */
+export function onWorkspaceSwitch(listener: () => void): () => void {
+  workspaceSwitchListeners.add(listener);
+  return () => { workspaceSwitchListeners.delete(listener); };
+}
 
 export function isWorkspaceSwitching(): boolean {
   return switchesInProgress > 0;
