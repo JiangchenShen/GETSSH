@@ -1,27 +1,9 @@
-import { Activity, useEffect, useId, useRef, useState, type ComponentType } from 'react';
-import { ArrowLeft, Braces, ChevronRight, type LucideIcon } from 'lucide-react';
+import { Activity, useEffect, useId, useRef, useState } from 'react';
+import { ArrowLeft, ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { ManagementHeader } from './ManagementSurface';
 import { settingButtonClass } from './settings/SettingsControls';
-import { SnippetLibrary } from './toolbox/SnippetLibrary';
-
-export interface ToolboxTool {
-  id: string;
-  titleKey: string;
-  descriptionKey: string;
-  Icon: LucideIcon;
-  Panel: ComponentType;
-}
-
-export const toolboxTools: readonly ToolboxTool[] = [
-  {
-    id: 'snippets',
-    titleKey: 'toolbox.snippets.title',
-    descriptionKey: 'toolbox.snippets.description',
-    Icon: Braces,
-    Panel: SnippetLibrary,
-  },
-];
+import { toolboxTools } from './toolbox/toolboxTools';
 
 export function ToolboxCenter() {
   const { t } = useTranslation();
