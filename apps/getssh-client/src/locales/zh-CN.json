@@ -1012,6 +1012,32 @@
       "sentinelBad": "异常",
       "aiAssistant": "AI 助手"
     },
+    "toolbox": {
+      "title": "运维工具箱",
+      "snippets": {
+        "title": "代码片段",
+        "description": "在本机保存常用命令和脚本，供所有工作区使用。",
+        "add": "新建片段",
+        "editTitle": "编辑片段",
+        "name": "名称",
+        "code": "命令或脚本",
+        "search": "搜索名称或代码",
+        "loading": "正在加载片段…",
+        "empty": "还没有代码片段。",
+        "noResults": "没有匹配的代码片段。",
+        "copy": "复制",
+        "copied": "已复制代码片段。",
+        "copyError": "复制代码片段失败。",
+        "edit": "编辑",
+        "delete": "删除",
+        "confirmDelete": "确定删除此片段？",
+        "confirmDeleteAction": "确认删除",
+        "retry": "重试",
+        "loadError": "加载代码片段失败。",
+        "saveError": "保存代码片段失败。",
+        "deleteError": "删除代码片段失败。"
+      }
+    },
     "tabs": {
       "home": "主页",
       "split": "分屏",
