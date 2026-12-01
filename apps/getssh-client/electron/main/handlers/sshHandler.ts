@@ -21,6 +21,7 @@ import {
 import { sshBridge } from '../services/SSHBridge';
 import { tidalBridge } from '../tidal/tidalBridge';
 import { emitSessionData, readScrollback, dropSession } from '../services/SessionOutputBuffer';
+import { terminalOutputDelivery } from '../services/TerminalOutputDelivery';
 import { broadcastToAllWindows, isKnownTopLevelSender } from '../windowRegistry';
 
 export interface KnownHost {
@@ -400,6 +401,21 @@ export function registerSshHandlers(ipcMain: Electron.IpcMain, app: Electron.App
     return readScrollback(sessionId, typeof fromOffset === 'number' ? fromOffset : undefined);
   });
 
+  ipcMain.handle('ssh-start-output', (event, sessionId: unknown, token: unknown, fromOffset?: unknown) => {
+    if (!isKnownTopLevelSender(event) || typeof sessionId !== 'string' || typeof token !== 'string' || !token || token.length > 64) return false;
+    return terminalOutputDelivery.start(sessionId, event.sender, token, typeof fromOffset === 'number' ? fromOffset : undefined);
+  });
+  ipcMain.on('ssh-ack-output', (event, sessionId: unknown, token: unknown, endOffset: unknown) => {
+    if (isKnownTopLevelSender(event) && typeof sessionId === 'string' && typeof token === 'string' && typeof endOffset === 'number') {
+      terminalOutputDelivery.ack(sessionId, event.sender, token, endOffset);
+    }
+  });
+  ipcMain.on('ssh-stop-output', (event, sessionId: unknown, token: unknown) => {
+    if (isKnownTopLevelSender(event) && typeof sessionId === 'string' && typeof token === 'string') {
+      terminalOutputDelivery.stop(sessionId, event.sender, token);
+    }
+  });
+
   /**
    * The one connect path of every protocol, shared by 'ssh-connect' and 'ssh-reconnect'. `invoker`
    * is the (already verified) window that asked; an SSH host-key prompt is shown there.
@@ -714,6 +730,7 @@ export function registerSshHandlers(ipcMain: Electron.IpcMain, app: Electron.App
             const currentSession = connectionManager.sessions.get(sessionId);
             if (currentSession) currentSession.stream = stream;
             connectionManager.updatePowerSaveBlocker();
+            terminalOutputDelivery.open(sessionId);
 
             let auditStream: any = null;
             let startTime = Date.now() / 1000;
@@ -762,7 +779,7 @@ export function registerSshHandlers(ipcMain: Electron.IpcMain, app: Electron.App
               await recordDisconnect(app, sessionId);
               await connectionManager.removeSession(sessionId);
               sshBridge.cleanupSession(sessionId);
-              broadcastToAllWindows(`ssh-closed-${sessionId}`);
+              if (!terminalOutputDelivery.close(sessionId)) broadcastToAllWindows(`ssh-closed-${sessionId}`);
               markIfEndedOnItsOwn(sessionId);
             }).on('data', (data: Buffer) => {
               emitOutput(stdoutDecoder.write(data));

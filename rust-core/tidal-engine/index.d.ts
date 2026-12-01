@@ -9,6 +9,18 @@
  */
 export declare const __napiBindingTarget: 'native' | 'wasm32-wasi' | 'wasm32-wasip1'
 
+export declare class TerminalOutputJournal {
+  constructor()
+  append(data: string): number
+  read(fromOffset?: number | null, maxChars?: number | null): TerminalOutputRead
+}
+
+export interface TerminalOutputRead {
+  data: string
+  endOffset: number
+  reset: boolean
+}
+
 export declare function applyWorkspaceNetwork(workspaceId: string): Promise<string>
 
 export declare function bootstrapWorkspace(workspaceId: string): Promise<string>

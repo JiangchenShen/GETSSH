@@ -54,11 +54,16 @@ declare global {
       sshDisconnect: (sessionId: string) => void;
       /** Session output kept by the main process; `reset` means the caller must clear its terminal before writing `data`. */
       sshGetScrollback: (sessionId: string, fromOffset?: number) => Promise<{ data: string; endOffset: number; reset: boolean }>;
+      /** Returns false for sessions still using the existing output path. */
+      sshStartOutput: (sessionId: string, token: string, fromOffset?: number) => Promise<boolean>;
+      sshAckOutput: (sessionId: string, token: string, endOffset: number) => void;
+      sshStopOutput: (sessionId: string, token: string) => void;
       /** Reconnect with the credentials kept in the main process for `sessionId`; `error: 'unknown_session'` when none are kept. */
       sshReconnect: (sessionId: string) => Promise<{ success: boolean; sessionId?: string; error?: string }>;
       /** `endOffset` is the session output offset right after `data` (absent for legacy senders). */
       onSshData: (sessionId: string, cb: (data: string, endOffset?: number) => void) => (() => void);
-      onSshClosed: (sessionId: string, cb: () => void) => (() => void);
+      onSshOutput: (sessionId: string, cb: (batch: import('./types/ipc').TerminalOutputBatch) => void) => (() => void);
+      onSshClosed: (sessionId: string, cb: (token?: string) => void) => (() => void);
       updateBackendConfig: (config: import('./types/ipc').BackendConfig, authToken?: string) => Promise<import('./types/ipc').BackendConfigUpdateResult>;
       selectFile: () => Promise<string | null>;
       getPathForFile: (file: File) => string;

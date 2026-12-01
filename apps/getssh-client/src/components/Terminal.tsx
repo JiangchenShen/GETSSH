@@ -37,7 +37,7 @@ export function getTerminalBuffer(sessionId: string): string | undefined {
 }
 
 export function Terminal({ sessionId, onDisconnected, onReconnect, onDisconnectedChange, isDisconnected = false, config, isDark = true, isActive = true }: TerminalProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const terminalRef = useRef<HTMLDivElement>(null);
   const xtermRef = useRef<XTerm | null>(null);
   const fitAddonRef = useRef<FitAddon | null>(null);
@@ -191,7 +191,8 @@ export function Terminal({ sessionId, onDisconnected, onReconnect, onDisconnecte
       const entry: XtermCacheEntry = { term, fitAddon, serializeAddon, ligaturesAddon, element };
       syncTerminalRenderer(entry, !!config.antiGlare);
       // Lives with the cached xterm, not the mount: a close while this pane is unmounted still marks it.
-      entry.unsubClosed = window.electronAPI.onSshClosed(sessionId, () => {
+      entry.unsubClosed = window.electronAPI.onSshClosed(sessionId, (token) => {
+        if (entry.closed || (token !== undefined && token !== entry.outputToken)) return;
         entry.closed = true;
         term.writeln('\r\n\x1b[31m[SSH Connection Closed]\x1b[0m\r\n');
         entry.notifyClosed?.();
@@ -228,9 +229,21 @@ export function Terminal({ sessionId, onDisconnected, onReconnect, onDisconnecte
     const resizeObserver = new ResizeObserver(() => handleResize());
     resizeObserver.observe(terminalRef.current);
 
-    // Output: subscribe first and queue, then catch up from the main-process ring starting at what this xterm
-    // already shows, then flush the queue. Offsets make remounts, other windows and tear-off/in lossless.
+    // Install both listeners before asking main which path this session uses.
     let cancelled = false;
+    const outputToken = crypto.randomUUID();
+    entry.outputToken = outputToken;
+    const unsubOutput = window.electronAPI.onSshOutput(sessionId, ({ token, data, endOffset, reset, gap }) => {
+      if (cancelled || token !== outputToken) return;
+      if (reset) term.reset();
+      if (gap) useAppStore.getState().addToast(i18n.t('terminal.outputReplayGap'), 'warning');
+      term.write(data, () => {
+        entry.lastOffset = endOffset;
+        if (!cancelled) window.electronAPI.sshAckOutput(sessionId, outputToken, endOffset);
+      });
+    });
+
+    // Legacy delivery can race with the replay request. Keep its live events until replay resolves.
     let caughtUp = false;
     const pending: Array<{ data: string; endOffset: number }> = [];
     const writeFrom = (data: string, endOffset: number) => {
@@ -256,9 +269,21 @@ export function Terminal({ sessionId, onDisconnected, onReconnect, onDisconnecte
       caughtUp = true;
       for (const item of pending.splice(0)) writeFrom(item.data, item.endOffset);
     };
-    Promise.resolve()
-      .then(() => window.electronAPI.sshGetScrollback(sessionId, entry.lastOffset))
-      .then(res => {
+    const startOutput = async () => {
+      if (cancelled) return;
+      const started = await window.electronAPI.sshStartOutput(sessionId, outputToken, entry.lastOffset).catch(err => {
+        console.warn('[Terminal] Could not start flow-controlled output:', err);
+        return false;
+      });
+      if (cancelled) return;
+      if (started) {
+        unsubData();
+        pending.length = 0;
+        return;
+      }
+      unsubOutput();
+      try {
+        const res = await window.electronAPI.sshGetScrollback(sessionId, entry.lastOffset);
         if (cancelled) return;
         // An empty reset at offset 0 means main no longer has this session (it ended): keep what is on screen.
         const sessionGone = !!res?.reset && !res.data && res.endOffset === 0;
@@ -268,12 +293,15 @@ export function Terminal({ sessionId, onDisconnected, onReconnect, onDisconnecte
           entry.lastOffset = res.endOffset;
         }
         flushPending();
-      })
-      .catch(err => {
+      } catch (err) {
         if (cancelled) return;
         console.warn('[Terminal] Scrollback catch-up failed:', err);
         flushPending();
-      });
+      }
+    };
+    if (created) void startOutput();
+    // An unmounted terminal can still have a write pending. Wait for its offset before resuming.
+    else term.write('', () => void startOutput());
 
     const notifyClosed = () => {
       isDisconnectedRef.current = true;
@@ -347,7 +375,10 @@ export function Terminal({ sessionId, onDisconnected, onReconnect, onDisconnecte
       if (resizeRaf) cancelAnimationFrame(resizeRaf);
       resizeObserver.disconnect();
       dataDisp.dispose(); // Unbind data listener
-      if (unsubData) unsubData();
+      unsubData();
+      unsubOutput();
+      window.electronAPI.sshStopOutput(sessionId, outputToken);
+      if (entry.outputToken === outputToken) entry.outputToken = undefined;
       if (entry.notifyClosed === notifyClosed) entry.notifyClosed = undefined;
       element.removeEventListener('contextmenu', handleContextMenu);
       element.removeEventListener('paste', handlePaste, true);

@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, IpcRendererEvent, webUtils } from 'electron'
-import type { SysmonData, OsFingerprintData, HostVerificationData, BackendConfig, ExportPayload, ImportPayload, SshConnectConfig } from '../../src/types/ipc'
+import type { SysmonData, OsFingerprintData, HostVerificationData, BackendConfig, ExportPayload, ImportPayload, SshConnectConfig, TerminalOutputBatch } from '../../src/types/ipc'
 
 contextBridge.exposeInMainWorld('electronAPI', {
   selectFile: () => ipcRenderer.invoke('select-file'),
@@ -19,6 +19,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
   sshResize: (sessionId: string, rows: number, cols: number) => ipcRenderer.send('ssh-resize', { sessionId, rows, cols }),
   sshDisconnect: (sessionId: string) => ipcRenderer.send('ssh-disconnect', sessionId),
   sshGetScrollback: (sessionId: string, fromOffset?: number) => ipcRenderer.invoke('ssh-get-scrollback', sessionId, fromOffset),
+  sshStartOutput: (sessionId: string, token: string, fromOffset?: number): Promise<boolean> => ipcRenderer.invoke('ssh-start-output', sessionId, token, fromOffset),
+  sshAckOutput: (sessionId: string, token: string, endOffset: number) => ipcRenderer.send('ssh-ack-output', sessionId, token, endOffset),
+  sshStopOutput: (sessionId: string, token: string) => ipcRenderer.send('ssh-stop-output', sessionId, token),
   // Reconnects with the credentials the main process kept for this session (they never come back to the renderer).
   sshReconnect: (sessionId: string) => ipcRenderer.invoke('ssh-reconnect', sessionId),
 
@@ -36,8 +39,13 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.on(`ssh-data-${sessionId}`, listener)
     return () => ipcRenderer.removeListener(`ssh-data-${sessionId}`, listener)
   },
-  onSshClosed: (sessionId: string, callback: () => void) => {
-    const listener = () => callback()
+  onSshOutput: (sessionId: string, callback: (batch: TerminalOutputBatch) => void) => {
+    const listener = (_event: IpcRendererEvent, batch: TerminalOutputBatch) => callback(batch)
+    ipcRenderer.on(`ssh-output-${sessionId}`, listener)
+    return () => ipcRenderer.removeListener(`ssh-output-${sessionId}`, listener)
+  },
+  onSshClosed: (sessionId: string, callback: (token?: string) => void) => {
+    const listener = (_event: IpcRendererEvent, token?: string) => callback(token)
     ipcRenderer.on(`ssh-closed-${sessionId}`, listener)
     return () => ipcRenderer.removeListener(`ssh-closed-${sessionId}`, listener)
   },
