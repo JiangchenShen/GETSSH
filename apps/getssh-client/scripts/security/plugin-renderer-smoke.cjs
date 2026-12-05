@@ -344,7 +344,14 @@ async function runPlugins(run) {
     await window.webContents.executeJavaScript('window.electronAPI.getPluginRendererState()');
     await host.sync(await pluginRendererPages(installedPlugins()));
     trace(`${run}: plugins starting`);
-    const registered = await poll(readWindow(window), state => ['plugin-alpha-theme', 'plugin-alpha-backend', 'plugin-beta-open', 'plugin-MyTool-open', 'plugin-leaky-probe'].every(id => state.actions[id]));
+    const registered = await poll(readWindow(window), state => [
+      'plugin-alpha-theme',
+      'plugin-alpha-backend',
+      'plugin-beta-open',
+      'plugin-MyTool-open',
+      'plugin-leaky-probe',
+      'plugin-throws-before',
+    ].every(id => state.actions[id]));
     const probe = await poll(() => {
       const contents = host.contentsFor('leaky');
       if (!contents) throw new Error(`${run}: leaky's renderer.js stopped before it reported (the [PluginRenderer] line above says why)`);
