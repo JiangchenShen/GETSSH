@@ -1,6 +1,7 @@
-import { Blocks, Command, House, Server, Settings, Sparkles } from 'lucide-react';
+import { Blocks, Command, House, Server, Settings, Sparkles, Wrench } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAppStore } from '../store/appStore';
+import type { CenterType } from '../store/sessionStore';
 import { WorkspaceSentinel } from './WorkspaceSentinel';
 import './HomeNavigation.css';
 
@@ -12,10 +13,11 @@ interface HomeNavigationProps {
 }
 
 const centers = [
+  { type: 'toolbox', label: 'toolbox.title', Icon: Wrench },
   { type: 'ai', label: 'statusBar.ai', Icon: Sparkles },
   { type: 'plugin', label: 'statusBar.plugins', Icon: Blocks },
   { type: 'settings', label: 'statusBar.settings', Icon: Settings },
-] as const;
+] satisfies ReadonlyArray<{ type: CenterType; label: string; Icon: typeof Wrench }>;
 
 export function HomeNavigation({ onHome, onHosts, hostsOpen, poll }: HomeNavigationProps) {
   const { t } = useTranslation();

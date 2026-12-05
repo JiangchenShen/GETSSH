@@ -45,6 +45,7 @@ beforeEach(async () => {
     sessions: [] as SessionProfile[], tabs: [] as Tab[], activeTabId: null, activePaneId: null, selectedSessionIndex: null,
     setSessions: vi.fn((sessions: SessionProfile[]) => { mocks.session.sessions = sessions; }),
     setTabs: vi.fn((tabs: Tab[]) => { mocks.session.tabs = tabs; }),
+    setError: vi.fn(),
     setActiveTabId: vi.fn((id: string | null) => { mocks.session.activeTabId = id; }),
     setActivePaneId: vi.fn((id: string | null) => { mocks.session.activePaneId = id; }),
     setSelectedSessionIndex: vi.fn((index: number | null) => { mocks.session.selectedSessionIndex = index; }),
@@ -119,6 +120,25 @@ describe('center buttons', () => {
 });
 
 describe('connection buttons', () => {
+  it('opens a quick connection form over the selected empty split', async () => {
+    mocks.session.tabs = [tab('work', {
+      type: 'hsplit', paneId: 'split', sizes: [50, 50], children: [{
+        type: 'leaf', paneId: 'existing', paneType: 'terminal', sessionId: 'existing-session', config: null,
+      }, {
+        type: 'leaf', paneId: 'empty', paneType: 'welcome', sessionId: null, config: null,
+      }],
+    })];
+    mocks.session.activeTabId = 'work';
+    mocks.session.activePaneId = 'empty';
+
+    await dispatch('app:create-session', 'ssh://admin@server.test:2222');
+
+    expect(mocks.session.sessions[0]).toMatchObject({ isQuickConnect: true, host: 'server.test', username: 'admin', port: 2222 });
+    expect(mocks.session.selectedSessionIndex).toBe(0);
+    expect(mocks.session.activeTabId).toBe('work');
+    expect(mocks.session.activePaneId).toBe('empty');
+  });
+
   it('applies a quick address while preserving an existing ordinary unsaved draft', async () => {
     const ordinary = draft('ordinary');
     mocks.session.sessions = [ordinary];

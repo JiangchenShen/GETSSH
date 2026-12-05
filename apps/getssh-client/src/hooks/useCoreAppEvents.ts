@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { callTidal, useSessionStore, PaneNode, type PaneLeaf, type SessionProfile } from '../store/sessionStore';
+import { callTidal, useSessionStore, type CenterType, type PaneNode, type PaneLeaf, type SessionProfile } from '../store/sessionStore';
 import { useAppStore } from '../store/appStore';
 import { Runbook, useWorkspaceStore } from '../store/workspaceStore';
 import { findLeaf, findWelcomePane, findZoomedPane, updateLeafInTree } from '../utils/paneHelpers';
@@ -9,7 +9,7 @@ import { detectProtocol } from '../utils/protocolParser';
 
 import { useAiChatStore } from '../store/aiChatStore';
 
-const findCenterPane = (node: PaneNode, centerType: string): PaneLeaf | null => {
+const findCenterPane = (node: PaneNode, centerType: CenterType): PaneLeaf | null => {
   if (node.type !== 'leaf') return findCenterPane(node.children[0], centerType) ?? findCenterPane(node.children[1], centerType);
   if (node.paneType !== 'center' || !node.config || !('centerType' in node.config)) return null;
   return node.config.centerType === centerType || (centerType === 'settings' && node.config.centerType === 'secure') ? node : null;
@@ -24,7 +24,10 @@ export const useCoreAppEvents = (
 
   useEffect(() => {
     const handleCreateSession = (e: CustomEvent) => {
-      const { sessions, setSessions, setSelectedSessionIndex, setActiveTabId } = useSessionStore.getState();
+      const { sessions, tabs, activeTabId, setSessions, setSelectedSessionIndex, setActiveTabId, setError } = useSessionStore.getState();
+      const workspaceId = useWorkspaceStore.getState().activeWorkspaceId;
+      const activeTab = tabs.find(tab => tab.id === activeTabId && !tab.isTornOff && (tab.workspaceId ?? workspaceId) === workspaceId);
+      const hasEmptyPane = activeTab?.paneTree && findWelcomePane(activeTab.paneTree);
       const address = typeof e.detail === 'string' ? e.detail.trim() : '';
       const parsed = address ? detectProtocol(address) : null;
       const host = parsed?.protocol === 'local' ? '' : (parsed?.parsedHost ?? address);
@@ -42,6 +45,7 @@ export const useCoreAppEvents = (
         protocol: parsed?.protocol ?? 'auto',
       });
       const existingDraftIndex = sessions.findIndex(session => session.isDraft && Boolean(session.isQuickConnect) === isQuickConnect);
+      setError(null);
       if (existingDraftIndex >= 0) {
         if (isQuickConnect) {
           // ConnectForm resets by draft id; replace the quick draft so the new address reaches its fields.
@@ -50,13 +54,13 @@ export const useCoreAppEvents = (
             : session));
         }
         setSelectedSessionIndex(existingDraftIndex);
-        setActiveTabId(null);
+        if (!hasEmptyPane) setActiveTabId(null);
         return;
       }
       const updated = [...sessions, makeDraft()];
       setSessions(updated);
       setSelectedSessionIndex(updated.length - 1);
-      setActiveTabId(null);
+      if (!hasEmptyPane) setActiveTabId(null);
     };
 
     const getActiveSessionId = (): string | null => {
@@ -99,7 +103,7 @@ export const useCoreAppEvents = (
       }
     };
 
-    const handleOpenCenter = (e: CustomEvent<{ type: 'ai' | 'plugin' | 'secure' | 'workspace' | 'settings', title: string, settingsTab?: string, workspacePage?: string }>) => {
+    const handleOpenCenter = (e: CustomEvent<{ type: CenterType; title: string; settingsTab?: string; workspacePage?: string }>) => {
       // Security is now a Settings category. Keep old callers and restored tabs usable.
       const centerType = e.detail.type === 'secure' ? 'settings' : e.detail.type;
       const settingsTab = e.detail.type === 'secure' ? 'Security' : e.detail.settingsTab;

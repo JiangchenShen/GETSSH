@@ -28,7 +28,6 @@ export const LeafPane: React.FC<{
   const activePaneId = useSessionStore(state => state.activePaneId);
   const setActivePaneId = useSessionStore(s => s.setActivePaneId);
   const isActive = activePaneId === node.paneId;
-  const welcomeRef = useRef<HTMLDivElement>(null);
   const lastSplitTime = useRef<number>(0);
   const containerRef = useRef<HTMLDivElement>(null);
   const [paneSize, setPaneSize] = useState({ width: 0, height: 0 });
@@ -56,16 +55,13 @@ export const LeafPane: React.FC<{
     onSplit(node.paneId, direction);
   };
 
-  // Auto-focus the welcome pane when it appears.
-  // setTimeout pushes focus() past React batching AND Electron paint cycle.
   useEffect(() => {
-    if (node.paneType === 'welcome') {
-      const timer = setTimeout(() => {
-        welcomeRef.current?.focus();
-      }, 50);
-      return () => clearTimeout(timer);
+    if (node.paneType === 'welcome' && isActive && isTabActive
+        && !useAppStore.getState().isCommandCenterOpen
+        && useSessionStore.getState().selectedSessionIndex === null) {
+      containerRef.current?.focus({ preventScroll: true });
     }
-  }, [node.paneType]);
+  }, [node.paneType, isActive, isTabActive]);
 
   const { tabTitle, paneTree } = useSessionStore(useShallow(state => {
     const tab = state.tabs.find(t => t.id === tabId);
@@ -185,6 +181,7 @@ export const LeafPane: React.FC<{
     <div
       ref={containerRef}
       className="workbench-pane"
+      tabIndex={node.paneType === 'welcome' ? -1 : undefined}
       data-zoomed={isZoomed || undefined}
       onClick={() => setActivePaneId(node.paneId)}
     >

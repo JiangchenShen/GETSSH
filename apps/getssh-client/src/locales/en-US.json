@@ -838,6 +838,9 @@
       "disconnecting": "Disconnecting...",
       "connecting": "Connecting...",
       "failed": "Couldn't connect. Try again.",
+      "keyFileUnavailable": "GETSSH couldn't read the saved private key file. Choose an available key or select password authentication.",
+      "savedKeyUnavailable": "The saved private key couldn't be loaded. Choose an available key from this workspace or select password authentication.",
+      "savedCredentialsUnavailable": "The saved credentials couldn't be loaded. Check this connection's authentication settings and try again.",
       "connectBtn": "Connect",
       "loadingProfiles": "Loading saved hosts…",
       "protocol": {
@@ -892,6 +895,33 @@
       "sentinelOk": "Secure",
       "sentinelBad": "Alert",
       "aiAssistant": "AI Assistant"
+    },
+    "toolbox": {
+      "title": "Toolbox",
+      "back": "Back to toolbox",
+      "snippets": {
+        "title": "Code snippets",
+        "description": "Save commands and scripts on this device for use in any workspace.",
+        "add": "New snippet",
+        "editTitle": "Edit snippet",
+        "name": "Name",
+        "code": "Command or script",
+        "search": "Search names or code",
+        "loading": "Loading snippets…",
+        "empty": "No snippets yet.",
+        "noResults": "No matching snippets.",
+        "copy": "Copy",
+        "copied": "Snippet copied.",
+        "copyError": "Could not copy the snippet.",
+        "edit": "Edit",
+        "delete": "Delete",
+        "confirmDelete": "Delete this snippet?",
+        "confirmDeleteAction": "Confirm deletion",
+        "retry": "Retry",
+        "loadError": "Could not load snippets.",
+        "saveError": "Could not save the snippet.",
+        "deleteError": "Could not delete the snippet."
+      }
     },
     "tabs": {
       "home": "Home",
