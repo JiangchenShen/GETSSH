@@ -24,7 +24,11 @@ overrides:
   http-cache-semantics@^4: ^4.3.0
   source-map-js@^1: ^1.2.2
   postcss-selector-parser@^6: ^6.1.5
+  # Patched build-tool dependencies for GHSA-w3gc-668g-rf8f and GHSA-7c32-79xj-j3jp.
+  cross-spawn@^7: 7.1.1
+  tar@^7: 8.0.2
 minimumReleaseAgeExclude:
   - '@types/node@24.19.1'
 patchedDependencies:
   node-pty@1.1.0: patches/node-pty@1.1.0.patch
+  node-gyp@12.3.0: patches/node-gyp@12.3.0.patch
