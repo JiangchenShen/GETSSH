@@ -5,11 +5,13 @@ extern crate napi_derive;
 
 use napi::bindgen_prelude::*;
 use std::sync::Mutex;
-use sysinfo::{System, Networks};
+use sysinfo::{Networks, System};
 
 lazy_static::lazy_static! {
-    static ref SYS: Mutex<System> = Mutex::new(System::new_all());
-    static ref NETS: Mutex<Networks> = Mutex::new(Networks::new_with_refreshed_list());
+    static ref SYS: std::result::Result<Mutex<System>, sysinfo::Error> =
+        System::new_all().map(Mutex::new);
+    static ref NETS: std::result::Result<Mutex<Networks>, sysinfo::Error> =
+        Networks::new_with_refreshed_list().map(Mutex::new);
 }
 
 #[napi(object)]
@@ -43,12 +45,18 @@ pub fn get_system_stats() -> Result<SystemStats> {
     // If a previous call panicked while the Mutex was locked, Rust marks it as
     // "poisoned" and all subsequent .lock() calls return Err. Using into_inner() recovers the
     // guard from a poisoned state so the system monitor does not permanently break.
-    let mut sys = SYS.lock().unwrap_or_else(|poisoned| {
-        SYS.clear_poison();
+    let system = SYS.as_ref().map_err(|error| {
+        Error::from_reason(format!("Failed to initialize system metrics: {error}"))
+    })?;
+    let networks = NETS.as_ref().map_err(|error| {
+        Error::from_reason(format!("Failed to initialize network metrics: {error}"))
+    })?;
+    let mut sys = system.lock().unwrap_or_else(|poisoned| {
+        system.clear_poison();
         poisoned.into_inner()
     });
-    let mut nets = NETS.lock().unwrap_or_else(|poisoned| {
-        NETS.clear_poison();
+    let mut nets = networks.lock().unwrap_or_else(|poisoned| {
+        networks.clear_poison();
         poisoned.into_inner()
     });
 
@@ -59,7 +67,7 @@ pub fn get_system_stats() -> Result<SystemStats> {
 
     let cpus = sys.cpus();
     let overall_usage = sys.global_cpu_usage() as f64;
-    let core_usages = cpus.iter().map(|c| c.cpu_usage() as f64).collect();
+    let core_usages = cpus.iter().map(|cpu| cpu.usage() as f64).collect();
 
     let mem_total = sys.total_memory() as i64;
     let mem_used = sys.used_memory() as i64;
