@@ -5,9 +5,14 @@ import { HostKeyVerificationModal } from './components/HostKeyVerificationModal'
 import { ToastProvider } from './components/ToastProvider';
 import { SplitPane } from './components/SplitPane';
 import { registerSftpPanel } from './components/SFTPManager';
+import { useAppLockStore } from './store/appLockStore';
 import { useAppStore } from './store/appStore';
 import { PaneNode, useSessionStore } from './store/sessionStore';
 import { usePluginStore } from './store/pluginStore';
+import { useWorkspaceStore } from './store/workspaceStore';
+import type { AppLockState } from './types/ipc';
+import logo from './assets/logo.png';
+import './components/WorkbenchShell.css';
 
 /**
  * Root of a torn-off window (loaded with ?isHollow=true).
@@ -34,11 +39,12 @@ function hasLeaf(node: PaneNode, paneId: string): boolean {
 const noSplit = () => {};
 
 function TornWindowApp() {
-  const { i18n } = useTranslation();
+  const { i18n, t } = useTranslation();
   const [status, setStatus] = useState<TornStatus>('loading');
   const [tornTabId, setTornTabId] = useState<string | null>(null);
 
   const tab = useSessionStore(state => (tornTabId ? state.tabs.find(t => t.id === tornTabId) : undefined));
+  const workspaceId = tab ? tab.workspaceId ?? 'default' : null;
   const appConfig = useAppStore(state => state.appConfig);
   const isDark = useAppStore(state => state.isDark);
   const isMac = useAppStore(state => state.isMac);
@@ -48,6 +54,62 @@ function TornWindowApp() {
   // Read-only config, theme, privacy blur, fullscreen state and host-key prompts.
   // This window has its own panel host; the SFTP panel follows the active pane of the torn tab.
   useEffect(() => { registerSftpPanel(); }, []);
+
+  // Read only this tab's policy. The normal workspace initializer can switch the main window.
+  useEffect(() => {
+    const api = window.electronAPI;
+    if (!workspaceId || !api?.workspace || !api.appLock) return;
+    let generation = 0;
+    let receivedLockEvent = false;
+    let disposed = false;
+    const clearWorkspace = () => useWorkspaceStore.getState().setWorkspaces([]);
+    const refreshPolicy = async () => {
+      const callGeneration = ++generation;
+      if (useAppLockStore.getState().state?.phase !== 'ready') {
+        clearWorkspace();
+        return;
+      }
+      try {
+        const workspaces = await api.workspace.getWorkspaces();
+        if (callGeneration !== generation) return;
+        const match = workspaces.find(item => item?.id === workspaceId);
+        const preferences = match?.visualMeta?.preferences ?? match?.preferences;
+        if (!preferences || typeof preferences !== 'object' || Array.isArray(preferences)) {
+          clearWorkspace();
+          return;
+        }
+        useWorkspaceStore.getState().setWorkspaces([{
+          id: workspaceId,
+          name: match.visualMeta?.name ?? match.name ?? workspaceId,
+          themeColor: match.visualMeta?.themeColor ?? match.themeColor ?? '',
+          preferences,
+        }]);
+      } catch {
+        if (callGeneration === generation) clearWorkspace();
+      }
+    };
+    const applyLock = (state: AppLockState | null) => {
+      if (disposed) return;
+      useAppLockStore.getState().setState(state);
+      void refreshPolicy();
+    };
+    const unsubscribe = api.appLock.onChanged(state => {
+      receivedLockEvent = true;
+      applyLock(state);
+    });
+    void api.appLock.getState().then(state => {
+      if (!disposed && !receivedLockEvent) applyLock(state);
+    }).catch(() => {});
+    window.addEventListener('focus', refreshPolicy);
+    return () => {
+      disposed = true;
+      generation += 1;
+      clearWorkspace();
+      useAppLockStore.getState().setState(null);
+      unsubscribe();
+      window.removeEventListener('focus', refreshPolicy);
+    };
+  }, [workspaceId]);
 
   useEffect(() => {
     const app = useAppStore.getState();
@@ -193,36 +255,29 @@ function TornWindowApp() {
   }, [tab?.title]);
 
   const isWindows = window.electronAPI?.getEnvInfo?.().platform === 'win32';
-  let backgroundColor: string;
-  if (!isDark) {
-    const uiOpacity = appConfig.enableGlassmorphism ? (appConfig.bgOpacity ?? 0.8) : 1;
-    backgroundColor = `rgba(244, 244, 245, ${uiOpacity})`;
-  } else if (!appConfig.enableGlassmorphism) {
-    backgroundColor = '#09090b';
-  } else {
-    backgroundColor = `rgba(9, 9, 11, ${appConfig.bgOpacity ?? 1})`;
-  }
 
   const statusText =
-    status === 'missing' ? 'This window is not attached to a tab.'
-    : status === 'closed' ? 'This tab was closed.'
-    : 'Loading…';
+    status === 'missing' ? t('pane.detachedMissing')
+    : status === 'closed' ? t('pane.detachedClosed')
+    : t('common.loading');
 
   return (
     <div
-      className={`w-screen h-screen overflow-hidden flex flex-col font-sans text-ink transition-all duration-200 relative ${isAppBlurred && appConfig.privacyMode ? 'blur-2xl brightness-50 pointer-events-none' : ''}`}
-      style={{ backgroundColor }}
+      className={`workbench-detached w-screen h-screen overflow-hidden font-sans text-ink transition-[filter] duration-200 relative ${isAppBlurred && appConfig.privacyMode ? 'blur-2xl brightness-50 pointer-events-none' : ''}`}
+      data-caption={isFullScreen ? undefined : isMac ? 'mac' : isWindows ? 'windows' : undefined}
+      style={{ backgroundColor: 'var(--v2-bg)' }}
     >
       {!isFullScreen && (
-        // Drag title bar; leaves room for the macOS traffic lights / the Windows caption buttons.
-        <div
-          className={`drag-region flex items-center justify-center shrink-0 w-full text-xs font-medium select-none ${isMac ? 'h-10 pl-20' : 'h-8'} ${isWindows ? 'pr-[140px]' : ''}`}
-        >
-          <span className="truncate font-bold tracking-widest text-ink-3">{tab?.title || 'GETSSH'}</span>
-        </div>
+        <header className="workbench-detached-header drag-region">
+          <div className="workbench-brand">
+            <img src={logo} width={24} height={24} alt="" />
+            <strong>GETSSH</strong>
+          </div>
+          {tab?.title && <span className="workbench-detached-title" title={tab.title}>{tab.title}</span>}
+        </header>
       )}
 
-      <div className="flex-1 min-h-0 w-full relative flex flex-col">
+      <div className="workbench-session-frame">
         {status === 'ready' && tab?.paneTree ? (
           // The SFTP panel docks below the torn tab, same as in the main window.
           <SplitPane isDark={isDark} activeTabId={tab.id}>

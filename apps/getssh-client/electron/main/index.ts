@@ -10,7 +10,9 @@ import { app, BrowserWindow, ipcMain, dialog, Menu, protocol, net, session, shel
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { PluginManager } from './PluginManager'
-import { PLUGIN_PAGE_SCHEME, PLUGIN_PAGE_SCHEME_PRIVILEGES, createPluginPageHandler } from './services/plugin/pluginPageProtocol'
+import { PLUGIN_PAGE_SCHEME, PLUGIN_PAGE_SCHEME_PRIVILEGES, createPluginPageHandler, disableWebRtcUdp } from './services/plugin/pluginPageProtocol'
+import { PLUGIN_RENDERER_ACTION_CHANNEL, PluginRendererHost, isPluginRendererSender } from './services/plugin/pluginRendererHost'
+import { installIpcSenderGuard } from './security/ipcSenderGuard'
 import { registerAllIpcHandlers } from './handlers'
 import { getBackendConfig } from './handlers/systemHandler'
 import { getBrowserWindowOptions, bindWindowEvents, denyClipboardRead, setupSecurityPolicies } from './handlers/windowHandler'
@@ -28,6 +30,8 @@ process.env.DIST = join(process.env.DIST_ELECTRON, '../dist')
 protocol.registerSchemesAsPrivileged([
   { scheme: PLUGIN_PAGE_SCHEME, privileges: PLUGIN_PAGE_SCHEME_PRIVILEGES }
 ])
+// Before any window exists: plugin pages in any WebContents get no WebRTC over UDP.
+disableWebRtcUdp(app)
 
 // Prevent background throttling for SSH persistence
 app.commandLine.appendSwitch('disable-renderer-backgrounding')
@@ -41,107 +45,9 @@ app.commandLine.appendSwitch('enable-gpu-rasterization')
 app.commandLine.appendSwitch('enable-zero-copy')
 app.commandLine.appendSwitch('disable-software-rasterizer')
 
-// [M-11] Security Fix: Enforce senderFrame validation globally for all IPC channels
-// Only allow IPC messages from the top-level frame (the GETSSH UI).
-// If event is null/undefined (e.g., emitted internally by main process), skip this check
-const isSubframeIpcEvent = (event: any) => !!(event && event.senderFrame && event.senderFrame.parent !== null);
-
-type IpcListener = (event: any, ...args: any[]) => void;
-// The guard wraps every listener, so keep original listener -> wrappers (per channel) for removeListener/off.
-const ipcListenerWrappers = new WeakMap<Function, Map<string | symbol, Function[]>>();
-
-function wrapIpcListener(kind: string, channel: string | symbol, listener: Function, run: IpcListener): IpcListener {
-  const wrapper: IpcListener = (event, ...args) => {
-    if (isSubframeIpcEvent(event)) {
-      console.warn(`[Security] Blocked unauthorized IPC '${kind}' message from subframe to channel: ${String(channel)}`);
-      return;
-    }
-    run(event, ...args);
-  };
-  let byChannel = ipcListenerWrappers.get(listener);
-  if (!byChannel) {
-    byChannel = new Map();
-    ipcListenerWrappers.set(listener, byChannel);
-  }
-  const wrappers = byChannel.get(channel) ?? [];
-  wrappers.push(wrapper);
-  byChannel.set(channel, wrappers);
-  return wrapper;
-}
-
-/** The registered wrapper for `listener` (the given one, else the most recent), forgotten from the map. */
-function takeIpcListenerWrapper(channel: string | symbol, listener: Function, exact?: Function): (...args: any[]) => void {
-  const byChannel = ipcListenerWrappers.get(listener);
-  const wrappers = byChannel?.get(channel);
-  if (!byChannel || !wrappers || wrappers.length === 0) return listener as (...args: any[]) => void;
-  const index = exact ? wrappers.lastIndexOf(exact) : wrappers.length - 1;
-  if (index < 0) return listener as (...args: any[]) => void;
-  const [wrapper] = wrappers.splice(index, 1);
-  if (wrappers.length === 0) byChannel.delete(channel);
-  return wrapper as (...args: any[]) => void;
-}
-
-const originalIpcOn = ipcMain.on.bind(ipcMain);
-ipcMain.on = (channel, listener) => {
-  return originalIpcOn(channel, wrapIpcListener('on', channel, listener, listener));
-};
-
-const originalIpcRemoveListener = ipcMain.removeListener.bind(ipcMain);
-ipcMain.removeListener = (channel, listener) => {
-  return originalIpcRemoveListener(channel, takeIpcListenerWrapper(channel, listener));
-};
-ipcMain.off = (channel, listener) => {
-  return originalIpcRemoveListener(channel, takeIpcListenerWrapper(channel, listener));
-};
-
-const originalIpcHandle = ipcMain.handle.bind(ipcMain);
-ipcMain.handle = (channel, listener) => {
-  originalIpcHandle(channel, async (event, ...args) => {
-    if (event && event.senderFrame && event.senderFrame.parent !== null) {
-      console.warn(`[Security] Blocked unauthorized IPC 'handle' message from subframe to channel: ${channel}`);
-      throw new Error('Unauthorized IPC channel access from subframe');
-    }
-    return listener(event, ...args);
-  });
-};
-
-// once/prependOnceListener are built on the guarded wrapper (not EventEmitter's own once wrapper), so a
-// blocked subframe message does not consume them and removeListener(channel, listener) still finds them.
-ipcMain.once = (channel, listener) => {
-  const wrapper: IpcListener = wrapIpcListener('once', channel, listener, (event, ...args) => {
-    originalIpcRemoveListener(channel, takeIpcListenerWrapper(channel, listener, wrapper));
-    listener(event, ...args);
-  });
-  return originalIpcOn(channel, wrapper);
-};
-
-const originalIpcHandleOnce = ipcMain.handleOnce.bind(ipcMain);
-ipcMain.handleOnce = (channel, listener) => {
-  originalIpcHandleOnce(channel, async (event, ...args) => {
-    if (event && event.senderFrame && event.senderFrame.parent !== null) {
-      console.warn(`[Security] Blocked unauthorized IPC 'handleOnce' message from subframe to channel: ${channel}`);
-      throw new Error('Unauthorized IPC channel access from subframe');
-    }
-    return listener(event, ...args);
-  });
-};
-
-const originalIpcAddListener = ipcMain.addListener.bind(ipcMain);
-ipcMain.addListener = (channel, listener) => {
-  return originalIpcAddListener(channel, wrapIpcListener('addListener', channel, listener, listener));
-};
-
-const originalIpcPrependListener = ipcMain.prependListener.bind(ipcMain);
-ipcMain.prependListener = (channel, listener) => {
-  return originalIpcPrependListener(channel, wrapIpcListener('prependListener', channel, listener, listener));
-};
-ipcMain.prependOnceListener = (channel, listener) => {
-  const wrapper: IpcListener = wrapIpcListener('prependOnceListener', channel, listener, (event, ...args) => {
-    originalIpcRemoveListener(channel as string, takeIpcListenerWrapper(channel, listener, wrapper));
-    listener(event, ...args);
-  });
-  return originalIpcPrependListener(channel, wrapper);
-};
+// [M-11] Every IPC listener and handler hears the GETSSH window's top-level frame only; a plugin's
+// renderer.js page may send on its one channel and invoke nothing (security/ipcSenderGuard.ts).
+installIpcSenderGuard(ipcMain, { isPluginPage: isPluginRendererSender, pluginPageChannel: PLUGIN_RENDERER_ACTION_CHANNEL })
 
 // macOS: safeStorage keys live in the real Keychain. The --use-mock-keychain switch used before 3.0
 // derived every key from a public constant, so anyone with the files could decrypt the app key and
@@ -159,6 +65,8 @@ process.env.VITE_PUBLIC = process.env.VITE_DEV_SERVER_URL
   : process.env.DIST
 
 const preload = join(__dirname, '../preload/index.js')
+// Set once the app is ready; stopped first when quitting.
+let pluginRendererHost: PluginRendererHost | null = null
 const url = process.env.VITE_DEV_SERVER_URL
 const indexHtml = join(process.env.DIST, 'index.html')
 
@@ -304,7 +212,13 @@ app.whenReady().then(async () => {
   tidalBridge.setupStateBroadcaster();
   TornWindowManager.getInstance().init();
 
-  const pluginManager = new PluginManager();
+  // Each plugin's renderer.js runs in a WebContents of its own, started once the plugins are loaded.
+  pluginRendererHost = new PluginRendererHost({
+    pluginsDir: join(app.getPath('userData'), 'plugins'),
+    preload: join(__dirname, '../plugin-preload/pluginRenderer.js'),
+  });
+  pluginRendererHost.registerIpc();
+  const pluginManager = new PluginManager(pluginRendererHost);
   pluginManager.setupIPC();
   SecureCenter.getInstance().setPluginTeardown(() => pluginManager.forceKillAll());
   // Quit and safe-mode restart also stop the MCP servers (deactivating a plugin does not).
@@ -389,6 +303,7 @@ app.on('before-quit', (e) => {
 })
 
 async function runQuitTeardown() {
+  pluginRendererHost?.destroyAll();
   // A password copied from the reveal dialog less than 30 s ago must not outlive the app.
   await clearCopiedSecret().catch(err => console.warn('[Main] Clipboard cleanup failed:', err));
   // Gracefully deactivate all plugins and release the ocean-sentinel before the process exits

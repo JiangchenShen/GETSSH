@@ -1,47 +1,43 @@
 import React from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
 import { useAppStore } from '../store/appStore';
 import { CheckCircle2, Info, AlertTriangle, XCircle, X } from 'lucide-react';
 
 export const ToastProvider: React.FC = () => {
+  const { t } = useTranslation();
+  const reduceMotion = useReducedMotion();
   const toasts = useAppStore(state => state.toasts);
   const removeToast = useAppStore(state => state.removeToast);
-  const isDark = useAppStore(state => state.isDark);
 
   const getIcon = (type: string) => {
     switch (type) {
-      case 'success': return <CheckCircle2 className="w-4 h-4 text-emerald-500" />;
-      case 'warning': return <AlertTriangle className="w-4 h-4 text-amber-500" />;
-      case 'error': return <XCircle className="w-4 h-4 text-red-500" />;
+      case 'success': return <CheckCircle2 className="w-4 h-4 text-ok" />;
+      case 'warning': return <AlertTriangle className="w-4 h-4 text-warn" />;
+      case 'error': return <XCircle className="w-4 h-4 text-down" />;
       case 'info':
-      default: return <Info className="w-4 h-4 text-blue-400" />;
+      default: return <Info className="w-4 h-4 text-primary" />;
     }
   };
 
   return (
-    <div className="fixed bottom-6 right-6 z-[9999] flex flex-col gap-2 pointer-events-none">
+    <div className="pointer-events-none fixed right-4 bottom-12 z-[9999] flex w-[min(22rem,calc(100%_-_2rem))] flex-col gap-2">
       <AnimatePresence>
         {toasts.map((toast) => (
           <motion.div
             key={toast.id}
-            layout
-            initial={{ opacity: 0, y: 20, scale: 0.95 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.95, transition: { duration: 0.15 } }}
-            transition={{ type: 'spring', stiffness: 400, damping: 30 }}
-            className={`px-4 py-3 rounded-lg flex items-center gap-3 text-sm min-w-[240px] max-w-md shadow-2xl pointer-events-auto ${
-              isDark 
-                ? 'water-glass text-neutral-200 border border-neutral-800/50' 
-                : 'bg-white/90 backdrop-blur-xl text-slate-700 border border-slate-200/50 shadow-slate-200/50'
-            }`}
+            layout={!reduceMotion}
+            initial={reduceMotion ? false : { opacity: 0, y: 5 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: reduceMotion ? 0 : 0.15 }}
+            className="pointer-events-auto flex items-start gap-2.5 rounded-lg border border-line bg-surf px-3 py-2.5 text-xs text-ink shadow-lg"
           >
             <div className="shrink-0">{getIcon(toast.type)}</div>
-            <div className="flex-1 font-medium">{toast.message}</div>
-            <button
+            <div role={toast.type === 'error' ? 'alert' : 'status'} className="min-w-0 flex-1 font-medium [overflow-wrap:anywhere]">{toast.message}</div>
+            <button type="button" aria-label={t('common.close')}
               onClick={() => removeToast(toast.id)}
-              className={`shrink-0 p-1 rounded-md transition-colors ${
-                isDark ? 'hover:bg-white/10 text-neutral-500 hover:text-neutral-300' : 'hover:bg-slate-100 text-slate-400 hover:text-slate-600'
-              }`}
+              className="shrink-0 rounded-md p-1 text-ink-3 transition-colors hover:bg-surf-2 hover:text-ink"
             >
               <X className="w-3.5 h-3.5" />
             </button>

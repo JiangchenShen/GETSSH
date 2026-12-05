@@ -127,11 +127,8 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
           leaveWorkspace();
           set({ activeWorkspaceId: targetId, runbooks: res.visualMeta?.runbooks || (res as any).runbooks || [] });
           
-          // Try to update theme color + check vault lock using a single lookup
+          // Workspace color is only an identification mark; it does not recolor the app.
           const targetWs = get().workspaces.find(w => w.id === targetId);
-          if (targetWs?.themeColor) {
-             document.documentElement.style.setProperty('--primary-color', targetWs.themeColor);
-          }
 
           // The main process opened the workspace unless it needs its password (or Touch ID).
           useCryptoStore.getState().setWorkspaceUnprotected(!targetWs?.hasPassword);

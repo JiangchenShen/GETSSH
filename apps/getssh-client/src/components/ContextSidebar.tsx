@@ -2,10 +2,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   Search, Plus, Edit2, Zap, X, Lock, KeyRound, Folder, FolderOpen,
   FolderPlus, FolderInput, MoreHorizontal, Check, ListChecks,
-  PanelLeftClose, PanelLeftOpen, ChevronRight, ChevronDown,
+  PanelLeftClose, ChevronRight,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { useAppStore } from '../store/appStore';
 import { useSessionStore } from '../store/sessionStore';
 import { useWorkspaceStore } from '../store/workspaceStore';
 import { SessionProfile } from '../store/sessionStore';
@@ -27,18 +26,16 @@ interface ContextSidebarProps {
   onAddSession: () => void;
   onToggleAutoStart: (e: React.MouseEvent, targetSession: SessionProfile) => void;
   onDeleteSession: (e: React.MouseEvent, targetSession: SessionProfile) => void;
+  onClose: () => void;
 }
 
 export const ContextSidebar: React.FC<ContextSidebarProps> = ({
   onAddSession,
   onToggleAutoStart,
   onDeleteSession,
+  onClose,
 }) => {
   const { t } = useTranslation();
-  const isMac = useAppStore(state => state.isMac);
-  const isFullScreen = useAppStore(state => state.isFullScreen);
-  const isSidebarCollapsed = useAppStore(state => state.isSidebarCollapsed);
-  const setIsSidebarCollapsed = useAppStore(state => state.setIsSidebarCollapsed);
   const activeWorkspaceId = useWorkspaceStore(state => state.activeWorkspaceId);
   const isSwitching = useWorkspaceStore(state => state.isSwitching);
   const workspaces = useWorkspaceStore(state => state.workspaces);
@@ -186,7 +183,6 @@ export const ContextSidebar: React.FC<ContextSidebarProps> = ({
     await mutateFolders(() => window.electronAPI.assetFolders.moveProfile(activeWorkspaceId, id, destination));
   };
 
-  const topPad = isFullScreen ? 'pt-3.5' : (isMac ? 'pt-10' : 'pt-8');
 
   // 开着会话的主机 —— 状态点的唯一真实来源
   const openHostKeys = new Set(
@@ -311,7 +307,7 @@ export const ContextSidebar: React.FC<ContextSidebarProps> = ({
           </div>
         </div>
         {movingIndex === idx && (
-          <div className="mx-2 mb-1 rounded-[7px] border border-line bg-panel px-2 py-2 space-y-1.5">
+          <div className="ui-section-enter mx-2 mb-1 rounded-[7px] border border-line bg-panel px-2 py-2 space-y-1.5">
             <label className="block text-[11px] text-ink-2" htmlFor={`move-host-${idx}`}>
               {t('assetFolders.moveHost', '移动主机')}
             </label>
@@ -347,7 +343,7 @@ export const ContextSidebar: React.FC<ContextSidebarProps> = ({
     <form
       onSubmit={submitFolderEdit}
       style={{ marginLeft: Math.min(depth, 4) * 12 }}
-      className="flex items-center gap-1 px-1 py-1"
+      className="ui-section-enter flex items-center gap-1 px-1 py-1"
     >
       <Folder className="w-3.5 h-3.5 flex-none text-ink-3" />
       <input
@@ -399,7 +395,7 @@ export const ContextSidebar: React.FC<ContextSidebarProps> = ({
               title={folder.path}
               className="min-w-0 flex-1 flex items-center gap-1.5 px-1 py-[5px] text-left text-[12px] text-ink-2 hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary"
             >
-              {isExpanded ? <ChevronDown className="w-3 h-3 flex-none" /> : <ChevronRight className="w-3 h-3 flex-none" />}
+              <ChevronRight aria-hidden="true" className={`w-3 h-3 flex-none motion-safe:transition-transform ${isExpanded ? 'rotate-90' : ''}`} />
               {isExpanded ? <FolderOpen className="w-3.5 h-3.5 flex-none text-primary" /> : <Folder className="w-3.5 h-3.5 flex-none text-ink-3" />}
               <span className="min-w-0 flex-1 truncate font-medium">{folder.name}</span>
               <span className="font-mono text-[10px] text-ink-3">{folder.total}</span>
@@ -410,7 +406,7 @@ export const ContextSidebar: React.FC<ContextSidebarProps> = ({
           </div>
         )}
         {folderMenu === folder.path && !isRenaming && (
-          <div style={{ marginLeft: Math.min(depth, 4) * 12 + 20 }} className="mb-1 flex flex-wrap gap-x-2 gap-y-1 px-1 text-[11px]">
+          <div style={{ marginLeft: Math.min(depth, 4) * 12 + 20 }} className="ui-section-enter mb-1 flex flex-wrap gap-x-2 gap-y-1 px-1 text-[11px]">
             {confirmDelete === folder.path ? (
               <>
                 <span className="w-full text-ink-3">{t('assetFolders.deleteConfirm', '仅删除空文件夹，不会删除主机。')}</span>
@@ -450,29 +446,11 @@ export const ContextSidebar: React.FC<ContextSidebarProps> = ({
     );
   };
 
-  if (isSidebarCollapsed) {
-    return (
-      <div className={`drag-region h-full w-full flex flex-col items-center ${topPad}`}>
-        <button
-          type="button"
-          onClick={() => setIsSidebarCollapsed(false)}
-          title={t('sidebar.expand')}
-          aria-label={t('sidebar.expand')}
-          className="no-drag-region w-[30px] h-[30px] rounded-[7px] grid place-items-center
-                     text-ink-3 transition-colors hover:bg-surf hover:text-ink-2"
-        >
-          <PanelLeftOpen className="w-4 h-4" />
-        </button>
-      </div>
-    );
-  }
-
   const activeWs = workspaces.find((w: any) => typeof w === 'object' ? w.id === activeWorkspaceId : w === activeWorkspaceId);
   const displayName = activeWs && typeof activeWs === 'object' ? activeWs.name || activeWorkspaceId : activeWorkspaceId;
 
   return (
-    <div className={`drag-region h-full w-full flex flex-col gap-[11px] px-3 pb-3.5 ${topPad}
-                     min-w-0`}>
+    <div className="no-drag-region h-full w-full min-w-0 flex flex-col gap-3 p-3.5">
 
       <div className="no-drag-region flex items-center justify-between gap-2 px-0.5">
         <button
@@ -481,28 +459,28 @@ export const ContextSidebar: React.FC<ContextSidebarProps> = ({
             detail: { type: 'workspace', title: t('statusBar.workspace'), workspacePage: 'all' },
           }))}
           title={`${displayName} · ${t('statusBar.workspace')}`}
-          className="min-w-0 flex items-center gap-2 rounded-md px-1 py-1 text-left hover:bg-surf focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+          className="min-w-0 flex items-center gap-2 rounded-md px-1 py-1 text-left hover:bg-surf-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
         >
           <span className="min-w-0">
             <span className="block text-[10px] font-medium text-ink-3">{t('statusBar.workspace')}</span>
-            <span className="block truncate text-[13px] font-semibold text-ink">{displayName}</span>
+            <span className="block truncate text-sm font-semibold text-ink">{displayName}</span>
           </span>
           <ChevronRight className="h-3 w-3 flex-none text-ink-3" />
         </button>
         <button
           type="button"
-          onClick={() => setIsSidebarCollapsed(true)}
+          onClick={onClose}
           title={t('sidebar.collapse')}
           aria-label={t('sidebar.collapse')}
-          className="flex-none w-[22px] h-[22px] rounded-md grid place-items-center
-                     text-ink-3 transition-colors hover:bg-surf hover:text-ink-2"
+          className="flex-none size-7 rounded-md grid place-items-center
+                     text-ink-3 transition-colors hover:bg-surf-2 hover:text-ink-2"
         >
           <PanelLeftClose className="w-[15px] h-[15px]" />
         </button>
       </div>
 
-      <div className="no-drag-region flex items-center gap-2 h-9 px-2.5 rounded-md bg-panel/60 border border-line
-                      focus-within:border-primary/60 transition-colors">
+      <div className="no-drag-region flex items-center gap-2 h-9 px-2.5 rounded-md bg-bg border border-line
+                      focus-within:border-primary transition-colors">
         <Search className="w-3.5 h-3.5 flex-none text-ink-3" />
         <input
           value={searchQuery}
@@ -511,12 +489,12 @@ export const ContextSidebar: React.FC<ContextSidebarProps> = ({
           spellCheck={false}
           placeholder={t('sidebar.search')}
           aria-label={t('sidebar.search')}
-          className="flex-1 min-w-0 bg-transparent border-0 outline-none text-[12.5px]
+          className="flex-1 min-w-0 bg-transparent border-0 outline-none text-[12px]
                      text-ink placeholder:text-ink-3"
         />
       </div>
 
-      <div className="no-drag-region flex items-center justify-between px-1">
+      <div className="no-drag-region flex items-center justify-between px-1 border-b border-line-soft pb-1.5">
         <span className="text-[11px] font-medium text-ink-3">{t('assetFolders.assets', '资产')}</span>
         <div className="flex items-center gap-1">
           <button
@@ -526,8 +504,8 @@ export const ContextSidebar: React.FC<ContextSidebarProps> = ({
             onClick={() => { setOrganizing(!organizing); setSelectedProfileIds([]); setMovingIndex(null); setFolderMenu(null); }}
             title={t('assetFolders.organize', '批量整理主机')}
             aria-label={t('assetFolders.organize', '批量整理主机')}
-            className={`w-6 h-6 rounded-md grid place-items-center hover:bg-surf hover:text-primary
-                       focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary disabled:opacity-40 ${organizing ? 'text-primary bg-surf' : 'text-ink-2'}`}
+            className={`w-6 h-6 rounded-md grid place-items-center hover:bg-surf-2 hover:text-primary
+                       focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary disabled:opacity-40 ${organizing ? 'text-primary bg-surf-2' : 'text-ink-2'}`}
           >
             <ListChecks className="w-4 h-4" />
           </button>
@@ -537,7 +515,7 @@ export const ContextSidebar: React.FC<ContextSidebarProps> = ({
             onClick={() => { setSearchQuery(''); setFolderEdit({ mode: 'create', parent: '', name: '' }); setFolderMenu(null); setFolderError(''); }}
             title={isVaultLocked ? t('sidebar.unlockVault') : t('assetFolders.newFolder', '新建文件夹')}
             aria-label={t('assetFolders.newFolder', '新建文件夹')}
-            className="w-6 h-6 rounded-md grid place-items-center text-ink-2 hover:bg-surf hover:text-primary
+            className="w-6 h-6 rounded-md grid place-items-center text-ink-2 hover:bg-surf-2 hover:text-primary
                        focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary disabled:opacity-40"
           >
             <FolderPlus className="w-4 h-4" />
@@ -546,19 +524,19 @@ export const ContextSidebar: React.FC<ContextSidebarProps> = ({
       </div>
 
       {folderError && (
-        <div role="alert" className="no-drag-region rounded-[7px] border border-down/30 bg-down/5 px-2 py-1.5 text-[11px] text-down">
+        <div role="alert" className="no-drag-region rounded-md border border-down/30 bg-down/5 px-2 py-1.5 text-[11px] text-down">
           {folderError}
         </div>
       )}
 
       <div className="no-drag-region flex-1 min-h-0 overflow-y-auto overflow-x-hidden flex flex-col gap-[11px]">
         {isVaultLocked ? (
-          <div className="flex flex-col items-center gap-3.5 p-4 rounded-[10px] border border-down/25 bg-down/5">
-            <div className="w-10 h-10 rounded-[10px] grid place-items-center border border-down/25 bg-down/10">
-              <Lock className="w-[18px] h-[18px] text-down" />
+          <div className="flex flex-col items-center gap-3 p-4 rounded-lg border border-down/25 bg-down/5">
+            <div className="w-9 h-9 rounded-lg grid place-items-center border border-down/25 bg-down/10">
+              <Lock className="w-4 h-4 text-down" />
             </div>
-            <div className="flex flex-col items-center gap-1 text-center">
-              <div className="text-[11px] font-semibold tracking-[0.14em] uppercase text-down">
+            <div className="flex flex-col items-center gap-0.5 text-center">
+              <div className="text-xs font-semibold text-down">
                 {t('sidebar.vaultLocked')}
               </div>
               <div className="font-mono text-[10px] leading-relaxed text-ink-3">
@@ -568,9 +546,9 @@ export const ContextSidebar: React.FC<ContextSidebarProps> = ({
             <button
               type="button"
               onClick={() => setIsUnlockModalOpen(true)}
-              className="w-full h-8 flex items-center justify-center gap-1.5 rounded-lg
-                         border border-down/30 bg-down/10 text-[11.5px] font-medium text-down
-                         transition-colors hover:bg-down/20 hover:border-down/50"
+              className="w-full h-8 flex items-center justify-center gap-1.5 rounded-md
+                         border border-down/30 bg-down/10 text-xs font-medium text-down
+                         transition-colors hover:bg-down/15 hover:border-down/50"
             >
               <KeyRound className="w-3.5 h-3.5" />
               {t('sidebar.unlockVault')}
@@ -622,7 +600,7 @@ export const ContextSidebar: React.FC<ContextSidebarProps> = ({
       </div>
 
       {organizing && !isVaultLocked && (
-        <div className="no-drag-region flex-none rounded-[7px] border border-line bg-panel p-2 space-y-1.5">
+        <div className="ui-section-enter no-drag-region flex-none rounded-[7px] border border-line bg-panel p-2 space-y-1.5">
           <div className="flex items-center justify-between text-[11px] text-ink-2">
             <span>{t('assetFolders.selectedCount', { count: selectedProfileIds.length, defaultValue: '已选 {{count}} 台主机' })}</span>
             <button type="button" onClick={() => { setOrganizing(false); setSelectedProfileIds([]); }} className="text-ink-3 hover:text-ink">

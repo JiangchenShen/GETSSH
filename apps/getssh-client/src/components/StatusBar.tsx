@@ -2,15 +2,13 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Terminal, Sparkles, Layers, Blocks, Settings } from 'lucide-react';
 import { useAppStore } from '../store/appStore';
+import { WorkspaceSentinel } from './WorkspaceSentinel';
 
 /**
  * 底部状态条。
  *
  * 底栏保留常用目的地，工作区入口直达独立管理页。
- * 左侧导轨切换当前工作区；安全设置归入设置页，Ocean Sentinel 在右侧报告实际状态。
- *
- * 右侧只放真有数据源的东西：Ocean Sentinel 取 appStore.sentinelStatus。
- * 原型里画的「Rust Core 运行中」现在没有对应信号，不编。
+ * Ocean Sentinel 指示当前监护状态。
  */
 
 const openCenter = (type: string, title: string) => {
@@ -28,40 +26,34 @@ const BItem: React.FC<{
     type="button"
     onClick={onClick}
     title={title || label}
-    className="group flex-none flex items-center gap-[7px] h-[26px] px-[9px] rounded-md
-               text-xs text-ink-2 whitespace-nowrap transition-colors
-               hover:bg-surf hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+    aria-label={label}
+    className="workbench-footer-action"
   >
-    <span className="flex-none text-ink-3 transition-colors group-hover:text-primary">{icon}</span>
-    {label}
+    <span className="workbench-footer-icon" aria-hidden="true">{icon}</span>
+    <span className="workbench-footer-label">{label}</span>
     {hint && (
-      <kbd className="hidden min-[980px]:inline font-mono text-[9.5px] px-[5px] py-px rounded border border-line-soft bg-surf-2 text-ink-3">
+      <kbd className="workbench-footer-key" aria-hidden="true">
         {hint}
       </kbd>
     )}
   </button>
 );
 
-export const StatusBar: React.FC = () => {
+export const StatusBar: React.FC<{ pollSentinel?: boolean }> = ({ pollSentinel }) => {
   const { t } = useTranslation();
   const isMac = useAppStore(state => state.isMac);
   const setIsCommandCenterOpen = useAppStore(state => state.setIsCommandCenterOpen);
-  const sentinelStatus = useAppStore(state => state.sentinelStatus);
-
   const ico = 'w-3.5 h-3.5';
-  const sentinelOk = !!sentinelStatus && sentinelStatus.status === 'secure' && sentinelStatus.daemonState === 'running' && !sentinelStatus.sentinelDisabled;
 
   return (
-    <div
-      className="no-drag-region flex-none flex items-center gap-0.5 h-[38px] px-3
-                 border-t border-line-soft bg-panel/75 backdrop-blur-xl overflow-x-auto"
-    >
+    <div className="workbench-footer no-drag-region">
       <BItem
         icon={<Terminal className={ico} />}
         label={t('statusBar.commandCenter')}
         hint={isMac ? '⌘K' : 'Ctrl K'}
         onClick={() => setIsCommandCenterOpen(true)}
       />
+      <span className="workbench-footer-spacer" aria-hidden="true" />
       <BItem
         icon={<Sparkles className={ico} />}
         label={t('statusBar.ai')}
@@ -84,24 +76,8 @@ export const StatusBar: React.FC = () => {
         label={t('statusBar.settings')}
         onClick={() => openCenter('settings', t('statusBar.settings'))}
       />
+      <WorkspaceSentinel poll={pollSentinel} />
 
-      <div className="flex-1 min-w-[8px]" />
-
-      {sentinelStatus && (
-        <button
-          type="button"
-          onClick={() => window.dispatchEvent(new CustomEvent('app:open-center', {
-            detail: { type: 'settings', title: t('statusBar.settings'), settingsTab: 'Security' },
-          }))}
-          className="flex-none flex items-center gap-[7px] max-w-[190px] px-[9px] text-[11.5px] text-ink-3 whitespace-nowrap rounded-md hover:bg-surf focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
-          aria-label={`${t('statusBar.secure')} · ${sentinelOk ? t('statusBar.sentinelOk') : (sentinelStatus.reason || t('statusBar.sentinelBad'))}`}
-        >
-          <span className={`w-1.5 h-1.5 rounded-full flex-none ${sentinelOk ? 'bg-ok' : 'bg-warn'}`} />
-          <span className="truncate" title={sentinelOk ? t('statusBar.sentinelOk') : (sentinelStatus.reason || t('statusBar.sentinelBad'))}>
-            {t('statusBar.secure')} · {sentinelOk ? t('statusBar.sentinelOk') : (sentinelStatus.reason || t('statusBar.sentinelBad'))}
-          </span>
-        </button>
-      )}
     </div>
   );
 };

@@ -29,7 +29,9 @@ export interface SSHConnectConfig {
     themeOverride?: string;
 }
 
-export type PaneConfig = SSHConnectConfig | { pluginUrl: string } | { pluginId: string } | { isSettings: true } | { centerType: 'ai' | 'plugin' | 'secure' | 'workspace' | 'settings'; settingsTab?: string; workspacePage?: string } | null;
+export type CenterType = 'ai' | 'plugin' | 'secure' | 'workspace' | 'settings' | 'toolbox';
+
+export type PaneConfig = SSHConnectConfig | { pluginUrl: string } | { pluginId: string } | { isSettings: true } | { centerType: CenterType; settingsTab?: string; workspacePage?: string } | null;
 
 export const isSSHConfig = (config: PaneConfig): config is SSHConnectConfig => {
   return config !== null && typeof config === 'object' && !('isSettings' in config) && !('pluginUrl' in config) && !('pluginId' in config) && !('centerType' in config);
@@ -335,10 +337,6 @@ export const useSessionStore = create<SessionStore>()(
            set({ sessions: (mainSwitchResult as any).profiles });
         }
 
-        if (mainSwitchResult.visualMeta?.themeColor) {
-          document.documentElement.style.setProperty('--primary-color', mainSwitchResult.visualMeta.themeColor);
-        }
-        
         return true;
       } catch (err: any) {
         set({ error: err.message || 'Workspace switch failed' });

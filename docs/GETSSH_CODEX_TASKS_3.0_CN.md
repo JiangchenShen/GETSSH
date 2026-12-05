@@ -770,7 +770,7 @@ R33–R37 要在合进 `v3-next` 之前改，其余的可以一起改，不挡�
 
 **10-22 写 README 的 2.0 / 3.0 对比时，从代码里查到的问题**（都是读代码确认的，没有运行验证；README 里已经如实写了，没有回避）：
 - 主进程（Claude）：
-  - ~~**插件页面可以直接联网**：`getssh-plugin://` 注册时带 `bypassCSP`，返回的 HTML 没有 CSP 头，iframe 只有 `sandbox="allow-scripts"`。插件声明的 `net:fetch` 只管后端。修法：给插件页面的响应加 CSP（`connect-src 'none'` 等），或按来源拦截插件页面的网络请求。~~ 已改（Claude，10-26），见下面"10-26 插件页面的 CSP"；WebRTC 还挡不住。
+  - ~~**插件页面可以直接联网**：`getssh-plugin://` 注册时带 `bypassCSP`，返回的 HTML 没有 CSP 头，iframe 只有 `sandbox="allow-scripts"`。插件声明的 `net:fetch` 只管后端。修法：给插件页面的响应加 CSP（`connect-src 'none'` 等），或按来源拦截插件页面的网络请求。~~ 已改（Claude，10-26），见下面"10-26 插件页面的 CSP"；WebRTC 还挡不住（11-02 已改，见下面"11-02 插件页面不能再用 WebRTC"）。
   - **MCP 反向采样不用您选的服务商**：`setAiConfigProvider` 没有调用方，`resolveAiConfig` 落到 Gemini `gemini-2.5-flash`；"RASP 检查"调用的 `SecureCenter.checkSecurityRisk` 不存在。设置里的说明（"使用您配置的 AI 服务商和额度"）和代码不符。
   - **本地记忆没有排除当前对话**：`aiHandler` 把终端会话 id 当成 `excludeSessionId`，而 `ai_memory_vectors.session_id` 存的是对话 id。
   - **"启用 AI"开关只管浮动窗口和 AI 中心**：指令中心的 AI 和主进程都不检查它。
@@ -815,7 +815,7 @@ R33–R37 要在合进 `v3-next` 之前改，其余的可以一起改，不挡�
 - 整套 vitest：94 个文件，1343 个通过，另有 2 个本来就标着 `it.fails`。`test:plugin-isolation`、`test:plugin-network`、`test:plugin-sandbox`、`test:mcp-sandbox` 都通过。
 
 **还没解决的**：
-- **WebRTC 挡不住**。页面仍能连到外部的 STUN（UDP）和 TURN（TCP）服务器，并通过 TURN 的用户名之类的字段带出数据。试过的办法都不行：
+- ~~**WebRTC 挡不住**。页面仍能连到外部的 STUN（UDP）和 TURN（TCP）服务器，并通过 TURN 的用户名之类的字段带出数据。~~ 已改（Claude，11-02），见下面"11-02 插件页面不能再用 WebRTC"。当时试过、不行的办法：
   - CSP 管不到 WebRTC，Chromium 没有实现 `webrtc 'block'`；
   - `setWebRTCIPHandlingPolicy('disable_non_proxied_udp')` 只挡住 UDP，TURN 走 TCP 照样能连；
   - 在页面里删掉 `RTCPeerConnection` 也没用：插件嵌一个 srcdoc 子页面，就能拿到新的 `RTCPeerConnection`。
@@ -892,7 +892,7 @@ R33–R37 要在合进 `v3-next` 之前改，其余的可以一起改，不挡�
 - vitest：compareVersions、updateCheck、systemHandler、AboutTab、pluginPageProtocol 5 个文件，37 个通过；`tsc -b` 通过。
 
 **还没做的**：
-- WebRTC，见 10-26。~~`renderer.js`~~ 已改（Claude，11-01），见下面"11-01 插件的 renderer.js 能运行了"。
+- ~~WebRTC，见 10-26。~~ 已改（Claude，11-02），见下面"11-02 插件页面不能再用 WebRTC"。~~`renderer.js`~~ 已改（Claude，11-01），见下面"11-01 插件的 renderer.js 能运行了"。
 - ~~Scorecard 工作流，见上。~~ 已改（Claude，10-29）：`ossf/scorecard-action` 升到 v2.5.0，镜像改从 `ghcr.io/ossf/scorecard-action` 拉。这个工作流只在 main 上跑，改动进了 main 才生效。
 
 ## 10-29 合并 Dependabot #207、#208（Claude）
@@ -987,7 +987,7 @@ R33–R37 要在合进 `v3-next` 之前改，其余的可以一起改，不挡�
   - 结果：6 个 iframe 启动，注册了 6 个侧栏按钮和 2 个面板；点 alpha 和 beta 的侧栏按钮，会话 store 里开了两个面板标签页。alpha 把 beta 的页面注册成自己的面板，被拒绝。
   - 13 种外连（fetch、XHR、WebSocket、EventSource、sendBeacon、图片、外部脚本和样式、动态 import、Worker、嵌套 iframe、srcdoc、blob 页面）一个也没到测试服务器；去掉 CSP 再跑一遍，13 个都到了。
   - 对旧的 `PluginBridge.ts` 跑，失败在 "Can only call open() on same-origin documents"。
-  - 已加进 `security-sandbox.yml`，macOS 和 Windows 都会跑，还没在 CI 上跑过。
+  - 已加进 `security-sandbox.yml`，macOS 和 Windows 都会跑。~~还没在 CI 上跑过。~~ 11-01 推送后已跑（运行 41349027821），两边都通过。
 - 整套 vitest：96 个文件，1363 个通过，另 2 个本来就标着 `it.fails`。这个 worktree 原来没有编译原生模块，`OceanSentinel.test.ts` 和 `LlmGateway.metrics.test.ts` 要用真实的 ocean-sentinel，先用 `scripts/build-native.js` 编了 9 个模块（照例还原了两个 `index.d.ts`）再跑。
 - `tsc -b` 通过；`test:plugin-page`（21 种外连被拦下，对照组 27 个请求都到了）、`test:plugin-isolation` 通过。三个冒烟测试都在临时 HOME 和 USERPROFILE 下跑。
 
@@ -996,7 +996,7 @@ R33–R37 要在合进 `v3-next` 之前改，其余的可以一起改，不挡�
 - 一直不返回的 `renderer.js`：每个插件的沙盒 iframe 在单独的进程里（实验里主窗口和两个插件各一个 PID），主窗口照常响应，别的插件照常注册。但这个 iframe 一直算"加载中"，`webContents.isLoading()` 会一直是 true，`did-stop-loading` 不会再触发。主进程现在只用 `ready-to-show`，不受影响；以后有代码要等页面加载完，要考虑这一点。冒烟测试也因此在页面加载完以后才启动插件，和应用一样：加载完以前加进来的 iframe，页面的 load 要等它们。
 - ~~同名重装（更新插件）时，主进程 `installedPlugins` 里还是旧的 Manifest，重启才更新，这是原有问题。新版本如果换了 `renderer` 路径，按钮会消失到下次启动。~~ 已改（Claude，11-01），见下面"11-01 更新插件后马上换成新版本"。
 - 侧栏收起时不显示插件按钮。
-- Windows 上的冒烟测试要等推送后的 CI。
+- ~~Windows 上的冒烟测试要等推送后的 CI。~~ 已跑（11-01，运行 41349027821），通过。
 
 ## 11-01 更新插件后马上换成新版本（Claude）
 
@@ -1046,8 +1046,155 @@ R33–R37 要在合进 `v3-next` 之前改，其余的可以一起改，不挡�
 - `tsc -b` 通过；`test:plugin-renderer`、`test:plugin-page`（21 种外连被拦下）、`test:plugin-isolation` 通过。
 
 **还没做的**：
-- Windows：推送后看 Security Sandbox，新的 `test:plugin-renderer` 会第一次在 CI 上跑。
+- ~~Windows：推送后看 Security Sandbox，新的 `test:plugin-renderer` 会第一次在 CI 上跑。~~ 已跑（11-01 推送 `94e77b3` 后的 Security Sandbox，运行 41349027821）：macos-15 和 windows-2022 上 `test:plugin-renderer` 都输出 `{"started":6,"sidebarActions":6,"panelsOpened":2,"blocked":13,"controlReached":13}`，和本机一样；`test:plugin-page`、`test:plugin-isolation` 也通过，windows-2022 上打包后的启动检查通过。Dependency Audit（运行 41349027781）通过。
 - 官网 SDK 指南里的通知规则，和 README、发布说明一起等下次发布时改。
-- 已知的 WebRTC 外连现在启动时就能触发：每个插件的 `renderer.js` 一启动就在隐藏 iframe 里运行，不用用户打开面板。这个 iframe 里拿不到用户数据（`invokeBackend()` 直接 reject，也碰不到主窗口），只能拿来"报到"。见 10-26 和 WebRTC 那个会话。
+- ~~已知的 WebRTC 外连现在启动时就能触发：每个插件的 `renderer.js` 一启动就在隐藏 iframe 里运行，不用用户打开面板。这个 iframe 里拿不到用户数据（`invokeBackend()` 直接 reject，也碰不到主窗口），只能拿来"报到"。见 10-26 和 WebRTC 那个会话。~~ 已改（Claude，11-02），见下面"11-02 插件页面不能再用 WebRTC"。
 - 卸载插件时，它注册的面板和已经打开的面板标签页不会清掉（原有问题）。
 - 侧栏收起时不显示插件按钮（见上面 renderer.js 一节）。
+
+## 11-02 插件页面不能再用 WebRTC（Claude）
+
+负责人 11-02 定了三步，这一节是第 1 步：
+1. 插件页面加防护：响应头、页首脚本、SVG 的 sandbox、关掉 WebRTC 的 UDP（这一节）；
+2. renderer.js 的隐藏 iframe 挪进主进程建的独立 WebContents，每个插件一个 session；
+3. 可见的插件页面也挪出去。界面部分归 Codex。
+
+**实测的现状**（Electron 44.10.0，Chromium 152）：插件页面能用 WebRTC 连到 STUN 和 TURN 服务器（UDP、TCP、TLS），能让远端候选（`addIceCandidate()` 加的，或直接写进 SDP 的）收到 ICE 连通性检查，检查里带着页面自己定的用户名；候选和 TURN 服务器写主机名时还会查 DNS。插件页面本身、它的 srcdoc 子页面、它目录里的 SVG 文档都一样。
+
+**改了什么**（`pluginPageProtocol.ts`、`index.ts`）：
+- 插件的 HTML 页面和 renderer.js 启动页，成功的响应加 `Connection-Allowlist: (response-origin);webrtc=block`（Chrome 152 起支持）。Chromium 去掉页面给的 ICE 服务器，`addIceCandidate()` 不生效，srcdoc 子页面继承这个头。`(response-origin)` 放行插件自己的 `getssh-plugin://<插件目录>`；空列表 `()` 会把插件嵌套自己的页面也挡住。
+- **这个头只加在页面上**。实测：插件页面用 iframe 打开插件目录里一个 `.bin`（按 `application/octet-stream` 返回，变成下载），只要下载响应带了这个头，Electron 44 主进程就 SIGSEGV 崩溃，6 次运行 6 次都崩；下载响应不带就不崩。脚本、样式、图片、下载和出错的回复都不加。没给 Electron 报这个崩溃（负责人还没同意）。
+- 每个 HTML 页面和启动页的最前面（doctype 后面）加一段脚本，删掉 `RTCPeerConnection` 和 `webkitRTCPeerConnection`，比插件自己的任何脚本都先运行。原因：Chromium 152 对带这个头的页面只去掉 ICE 服务器，直接写进 SDP 的远端候选照样收到连通性检查，候选里的主机名照样查 DNS。
+- SVG 响应的 CSP 后面加 `sandbox`。SVG 当图片用不受影响；在 iframe 里当文档打开时不运行脚本，页首脚本管不到它。
+- `index.ts`：`disableWebRtcUdp(app)`，此后创建的每个 WebContents 都用 `disable_non_proxied_udp`，WebRTC 不走 UDP。GETSSH 自己不用 WebRTC。第 2、3 步新建的 WebContents 也会自动带上。
+- srcdoc 子页面能拿到新的 `RTCPeerConnection`，但它继承了这个头。Chromium 152 里它一新建，浏览器就拒绝给它 mDNS 接口，结束这个插件的渲染进程，一个包也没发出去。插件页面和主窗口不在同一个进程，主窗口照常。
+- Chromium 主干 10-08 合入的 change 8485457（M157 起）改成给这种页面接空的 P2P 和 mDNS 实现：不建 socket、不查 DNS，也不再结束进程。Electron 45（Chromium 156）不含，Electron 46（Chromium 160）应该包含，到时只靠这个头就够，升级时重跑冒烟测试。
+
+**影响**：
+- 插件页面和 renderer.js 里用不了 WebRTC。SDK 文档两种语言"页面能加载什么"一节写明了。示例插件 system-monitor 不用 WebRTC。
+- 桥接（`invokeBackend()`、`onBackendMessage()`）、主题和语言同步都走 postMessage，不受影响；PluginPane 布局、renderer.js 的启动和更新后重建都不变。
+- 被结束进程的插件 iframe 会一直算"加载中"，和 11-01 记的"一直不返回的 renderer.js"一样；主进程没有等页面加载完的代码。
+
+**测试**（本机 macOS arm64；HOME、USERPROFILE 指向临时目录，Electron 带 `--use-mock-keychain`）：
+- `pluginPageProtocol.test.ts`：新增 4 条，改了 6 条，共 20 条。查页面和启动页带头、页首脚本在 doctype 后面（有 BOM、注释、没有 doctype 时位置也对）、脚本和样式和下载和出错的回复不带头、SVG 带 `sandbox`、`disableWebRtcUdp`。
+- 新增 `scripts/security/webrtc-probe.cjs`，两个冒烟测试共用：11 种 WebRTC 探测，每种一个本机端口：STUN；TURN 的 UDP、TCP、TLS；用主机名写的 TURN；`addIceCandidate()` 加的 UDP、TCP 候选；SDP 里写的 UDP、TCP 候选和主机名候选。主机名用 `--host-resolver-rules` 指到 127.0.0.1。
+- `test:plugin-page`：在插件页面、插件的 SVG 文档、另一个插件的 srcdoc 子页面里各跑一遍。有防护时 33 个探测一个都没到，插件页面里 `RTCPeerConnection` 不存在；对照组去掉 CSP、这个头、页首脚本和 SVG 的 `sandbox`，窗口改回能用 UDP，33 个都到了。另外新加了几项：主题和语言能收到；打开 `.bin` 下载的 iframe 不崩、也不当网页运行；新窗口带着 WebRTC 策略。原有 21 种外连照样被挡。输出 `{"blocked":21,"controlReached":27,"webrtcBlocked":33,"webrtcControlReached":33}`。
+- `test:plugin-renderer`：leaky 的 renderer.js 加了同样的 11 种探测。输出 `{"started":6,"sidebarActions":6,"panelsOpened":2,"blocked":13,"controlReached":13,"webrtcBlocked":11,"webrtcControlReached":11}`。
+- 逐一撤掉改动：
+  - 撤掉这个头：vitest 3 条失败；`test:plugin-page` 失败，srcdoc 子页面的 6 个 TCP 探测到了。`test:plugin-renderer` 照样通过，它只测启动页本身，由页首脚本管。
+  - 撤掉页首脚本：vitest 6 条失败；两个冒烟测试都失败，SDP 里的 TCP 候选和主机名候选到了。
+  - 撤掉 SVG 的 `sandbox`：vitest 1 条失败；`test:plugin-page` 失败，SVG 文档新建 `RTCPeerConnection` 时 Chromium 结束了插件进程，探测页没能报告。
+  - 撤掉 UDP 策略：vitest 1 条失败；`test:plugin-page` 失败（新窗口的策略检查）。
+  - "下载响应不带这个头"只有单元测试管，没在冒烟测试里撤：撤掉会让 Electron 主进程崩溃，macOS 下次启动 Electron（包括负责人的开发版）可能弹"是否重新打开窗口"。
+- 整套 vitest：98 个文件，1391 个通过，另 2 个本来就标着 `it.fails`。`tsc -b`、`vite build` 通过；`test:plugin-isolation`、`test:plugin-network`、`test:plugin-sandbox`、`test:local-memory`、`test:sentinel`、`test:mcp-sandbox` 通过。原生模块用 `scripts/build-native.js` 编的，两个 `index.d.ts` 已还原。
+
+**复查后修的**（11-02，在 `183d924` 后面的第二个提交）：
+- 页首脚本插的位置。原来的规则一直找到下一个 `-->` 才算注释结束，和 HTML 解析器不一样：`<!-->`、`<!--->` 本身就是完整的空注释，`--!>` 也能结束注释。页面开头用这三种写法，规则就把插件自己的 `<script>` 当成注释的一部分，页首脚本插到它后面，插件的脚本先运行，`RTCPeerConnection` 还在。复查时发现，本机复现了。
+- 现在照 HTML 的规则认：空白只认 HTML 的五个字符；注释按解析器的规则结束；`<?xml ...?>`、`<!x>`、`</ x>` 这类 bogus comment 到第一个 `>` 结束，也跳过。doctype 前面有 `<?xml ...?>` 的页面，页首脚本插在 doctype 后面，不再把页面变成怪异模式。
+- vitest 新增 4 条，这个文件共 24 条：
+  - 三种注释写法各接一个 `<script>`，页首脚本在它前面；
+  - bogus comment 和 HTML 的空白；
+  - 用 jsdom（底层是照 HTML 标准解析的 parse5）读 400 个由各种怪写法拼成、结尾是插件脚本的页面：解析结果里页首脚本必须是第一个脚本、是 `<head>` 的第一个元素，页面的标准或怪异模式不变，插件的脚本一个不少。
+  - 把旧规则放回去，这 4 条都失败。
+- `test:plugin-page` 新加两个插件：
+  - 页面以 `<!-->` 开头，接着是它自己的 WebRTC 探测脚本，`<head>` 在后面（桥接脚本插在那里）。有防护时这个脚本里没有 `RTCPeerConnection`，11 个探测一个都没到；对照组都到了。放回旧规则，SDP 里的 TCP 候选和主机名候选到了，测试失败。
+  - 页面嵌一个没有 src 的子 iframe（about:blank），用 `frame.contentWindow.RTCPeerConnection` 新建。两轮都是 SecurityError：这个子页面和建它的沙盒插件页面不同源，页面拿不到它的构造函数，对照组也一样。输出里照实记下。
+  - 输出：`{"blocked":21,"controlReached":27,"webrtcBlocked":44,"webrtcControlReached":44,"aboutBlank":{"policy":"error: SecurityError","control":"error: SecurityError"}}`。
+- 给第 2 步记下（复查的提示）：独立的 WebContents 有自己的 preload，可以在页面脚本运行之前，在页面的主环境里删掉 `RTCPeerConnection`，不靠解析 HTML；HTML 里的页首脚本留着当第二道。
+- 整套 vitest：98 个文件，1395 个通过，另 2 个本来就标着 `it.fails`。`tsc -b`、`vite build`、`test:plugin-page`、`test:plugin-renderer`、`test:plugin-isolation` 通过。
+
+**还没做的**：
+- Windows：`security-sandbox.yml` 在 macOS 和 Windows 上跑这两个冒烟测试，要推送后看 CI。不确定的一点：Windows 上 WebRTC 从网卡地址发往 127.0.0.1 的 UDP 能不能到，对照组要收到。到不了的话，UDP 测试端口改成听本机网卡地址。
+- ~~第 2 步~~ 已做（Claude，11-04），见下面"11-04 renderer.js 挪进主进程建的 WebContents"。第 3 步还没做。
+- WebRTC 以外的 DNS 查询（比如 `<link rel="dns-prefetch">`）没测。
+- 给 Electron 报下载崩溃，等负责人决定。
+- README 两种语言对比表"插件页面"一行、官网 SDK 指南、发布说明，等下次发布时一起改。
+
+## 11-04 renderer.js 挪进主进程建的 WebContents（Claude）
+
+11-02 定的三步里的第 2 步。第 1 步见上面"11-02 插件页面不能再用 WebRTC"。
+
+**改了什么**：
+- 新文件 `electron/main/services/plugin/pluginRendererHost.ts`。每个有 renderer.js 的插件，主进程给它建一个 `WebContentsView`，不放进任何窗口。打开 `sandbox` 和 `contextIsolation`，关掉 `nodeIntegration`，不能用 `<webview>`，`alert()` 之类的对话框不弹。页面还是第 1 步的 renderer.js 启动页，CSP（带 `sandbox allow-scripts`）、`Connection-Allowlist` 和页首脚本都在。
+- 每个插件一个只在内存里的 session（分区名 `getssh-plugin-renderer:<插件>`，不带 `persist:`）：
+  - 代理设成 `http://127.0.0.1:1`，`proxyBypassRules` 是 `<-loopback>`，连本机也要走这个代理；
+  - `webRequest` 只放行 `getssh-plugin:`，别的请求都取消；
+  - 权限请求、权限检查、设备权限都拒绝；
+  - 下载都取消；
+  - 这个 session 的 `getssh-plugin://` 只给这个插件目录里的文件，别的插件的文件返回 404。
+- WebContents 上：`window.open` 都拒绝；主框架的导航在 `will-frame-navigate` 里拦下（Electron 44 对不在窗口里的 WebContentsView 不发 `will-navigate`）。页面要是还是离开了（第二次 `did-navigate`），或者主框架加载失败，主进程就结束这个插件的 renderer.js。第 1 步在 `web-contents-created` 里设的 UDP 策略，这些 WebContents 也带上了，冒烟测试查了。
+- 新的 preload `electron/preload/pluginRenderer.ts`，打包到 `dist-electron/plugin-preload/pluginRenderer.js`（`check-package.cjs` 查它在不在）。页面的脚本运行之前，它就在页面的主环境里删掉 `RTCPeerConnection` 和 `webkitRTCPeerConnection`（`contextBridge.executeInMainWorld`），再给页面一个和原来一样的 `window.GETSSH`。HTML 里的页首脚本留着当第二道。
+- 消息：
+  - 页面只能发 `plugin-renderer:action`。主进程按发消息的 WebContents 认插件，消息里写的插件名不管。
+  - 注册侧边栏按钮、注册面板、打开面板、通知，照主窗口原来的限制先查一遍；面板只能是这个插件自己的页面。
+  - 查过的调用只发给主窗口，主窗口照原来的样子显示。
+  - 点 renderer.js 注册的侧边栏按钮时，主窗口发给主进程，主进程转给这个插件的 WebContents。只认主窗口发来的点击，也只认这个插件注册过的按钮。
+  - 主题和语言由主窗口发给主进程，再转给各个页面。主窗口晚加载时，主进程把各页面已经注册的东西重新给它一遍。
+- `index.ts` 的 IPC 包装：renderer.js 的 WebContents 只能用 `plugin-renderer:action`，别的 `ipcMain.on`、`ipcMain.handle` 通道都拒绝它。
+- 生命周期（`PluginManager.ts`）：
+  - 启动时扫完插件再建；重新加载、装好、卸载插件后对一遍：页面地址变了的（更新后地址里的安装次数变了）换新的，session 先清空；卸载的销毁，侧边栏按钮跟着去掉。
+  - 渲染进程退出（`render-process-gone`）、页面离开或加载失败时，去掉这个插件的按钮，不自动重启。更新这个插件或重启 GETSSH 后才再运行。
+  - 退出 GETSSH 时全部销毁。安全模式只是不加载 Node 插件，renderer.js 照旧运行。
+- 通知：页面和 renderer.js 共用主窗口里的同一个计数，每个插件 30 秒最多 3 条，和原来一样。主进程对 renderer.js 也按这个数先查一遍。
+- 去掉了主窗口里跑 renderer.js 的隐藏 iframe（`bootSandboxedPlugins` 等）和 `get-plugin-renderers` 这个 IPC。界面只换了数据来源，样式没动。
+- renderer.js 的报错，每个页面前 20 条写进主进程日志，开头是 `[PluginRenderer] <插件>:`。
+
+**对插件的影响**（SDK 文档两种语言的 renderer.js 一节写了）：
+- `window.GETSSH` 用法不变，指南里的例子不用改；`invokeBackend()` 照旧直接 reject。
+- renderer.js 在自己的隐藏页面里：`window.parent`、`window.top` 就是它自己，不能给主窗口发 postMessage；不能导航、开窗口、弹对话框；下载会被取消。页面离开或进程退出后，它的侧边栏按钮被去掉。
+- 每个有 renderer.js 的插件多一个渲染进程。示例插件 system-monitor 没有 renderer.js。
+
+**测试**（本机 macOS arm64；HOME、USERPROFILE 指向临时目录，Electron 带 `--use-mock-keychain`）：
+- vitest：
+  - 新增 `pluginRendererHost.test.ts`，15 条：WebContents 的设置、session 的设置、导航和新窗口、页面更新和卸载、进程退出后不重启、离开或加载失败就结束、日志条数、主题和语言、按 WebContents 认插件、各项限制、只认主窗口的点击、IPC 的注册和撤销。
+  - `PluginBridge.spec.ts`：去掉 9 条隐藏 iframe 的，新增 6 条（重放、点击转发、按钮和面板一起计数、通知一起计数、renderer.js 停了以后清掉、不认的调用），共 14 条。
+  - `PluginManager.renderers.test.ts`：改成测加载完、装好或更新后怎么调用宿主，一次只调一个，上一次出错后照样继续，共 4 条。
+  - `pluginPageProtocol.test.ts`：启动页不再带桥接脚本；新增一条"renderer.js 的 session 只给自己插件的文件"，共 25 条。
+- `test:plugin-renderer` 重写，跑三轮：
+  - policy：全部防护打开。
+  - session：去掉页面自己的防护（CSP 和它的 sandbox、`Connection-Allowlist`、页首脚本），只靠 session、WebContents 和 preload。
+  - control：session 的防护也去掉（不设代理、不过滤请求、WebRTC 能走 UDP、文件处理器给所有插件的文件）。leaky 的探测在这一轮都要到，加载别的插件的脚本也要成功，否则前两轮什么也没证明。
+  - 前两轮查：13 种外连、11 种 WebRTC 探测一个都没到；renderer.js 里没有 `RTCPeerConnection`（session 轮页首脚本去掉了，只靠 preload）；消息里冒充 alpha 注册的按钮算 leaky 的；加载不了别的插件的文件；`window.open` 返回 null，也没多出 WebContents；下载被取消，没存下文件；页面导航后还在原地；`window.parent` 是它自己；每个插件的进程号和主窗口、主进程都不一样；没多出窗口。
+  - wanderer 先导航到自己的文件，再导航到外面。policy 轮 Chromium 把去外面的导航变成错误页，主进程结束它的 renderer.js，按钮去掉；另两轮页面留在原地。
+  - 输出 `{"started":6,"sidebarActions":7,"panelsOpened":2,"blocked":13,"controlReached":13,"webrtcBlocked":11,"webrtcControlReached":11,"sessionOnly":{"requests":0,"webrtc":0,"downloadsCancelled":1}}`。
+- 逐一撤掉防护，12 项，每项都有测试失败：
+  - 启动页 CSP 里的 `sandbox allow-scripts`：vitest 1 条失败；冒烟测试失败，leaky 拿到 about:blank 子页面的 `RTCPeerConnection`，一新建 Chromium 就结束了它的渲染进程，没能报告。
+  - preload 删 `RTCPeerConnection`：vitest 照样通过（preload 没有单元测试）；冒烟测试失败，session 轮 renderer.js 有自己的 `RTCPeerConnection`。
+  - 代理：vitest 1 条失败；冒烟测试失败，session 轮 6 个走 TCP 的 WebRTC 探测到了。
+  - `webRequest` 过滤：vitest 1 条失败；冒烟测试照样通过，代理也挡住了这些请求。
+  - 拒绝权限：vitest 1 条失败；冒烟测试不申请权限，测不到（要测得申请摄像头之类，macOS 会弹授权框）。
+  - 取消下载：vitest 1 条失败；冒烟测试失败，session 轮下载没被取消。
+  - 只给本插件的文件：vitest 1 条失败；冒烟测试失败，session 轮 leaky 加载到了 alpha 的脚本。第一次撤的时候冒烟测试照样通过：当时用 `fetch()` 读，跨插件的 `fetch()` 本来就被 CORS 挡住，session 轮也没用宿主装的处理器。改成用 `<script>` 加载、用宿主的处理器以后，撤掉就失败，对照组能加载到。
+  - `will-frame-navigate` 拦导航：vitest 1 条失败；冒烟测试照样通过，页面导航到自己的文件以后被下一道"离开就结束"结束了，结果一样。
+  - 离开或加载失败就结束：vitest 1 条失败；冒烟测试失败，policy 轮 wanderer 停在错误页上没被结束，按钮还在。
+  - 拒绝 `window.open`、不弹对话框、只认主窗口的点击：各 vitest 1 条失败。没在冒烟测试里撤，前两项撤了会在负责人的桌面上开出窗口或对话框，第三项冒烟测试里只有主窗口会点。
+- 整套 vitest：99 个文件，1410 个通过，另 2 个本来就标着 `it.fails`。`tsc -b`、`vite build`、`test:plugin-isolation` 通过；`test:plugin-page` 通过，输出和第 1 步复查后一样。
+
+**复查后修的**（11-04，在 `5023713` 后面的第二个提交）：
+- 名字带大写字母的插件，renderer.js 在自己的 session 里加载不到自己的文件。复查时发现。插件名可以有大写字母（`assertSafeIdentifier`），文件夹名就是插件名；`getssh-plugin` 是标准 scheme，Chromium 把地址里的主机名转成小写，实测处理器收到的是 `getssh-plugin://mytool/?renderer=renderer.js`。这个 session 的处理器按区分大小写的插件名比对，所以对 `MyTool` 自己的启动页和文件都回 404。第 2 步之前主窗口的处理器不做这个比对，在不区分大小写的磁盘上碰巧能用。
+  - 冒烟测试新加插件 `MyTool`，注册一个面板和一个侧栏按钮。修之前 `test:plugin-renderer` 失败，`MyTool` 的按钮没注册上；修之后通过。
+  - 修法：主机名和插件名比对不分大小写；这个 session 读文件用插件的文件夹名，不用小写的主机名，区分大小写的磁盘上也对。处理器建的时候先查文件夹名合不合规。和 `isOwnPluginPage` 一样不分大小写。
+  - vitest 新增一条：`MyTool` 的处理器对 `mytool`、`MyTool`、`MYTOOL` 三种主机名都给出启动页和脚本，读的是 `MyTool` 文件夹（查了 `fs.promises.stat` 收到的路径）；别的主机照样 404。
+- `index.ts` 里拦 IPC 的包装抽成 `electron/main/security/ipcSenderGuard.ts`，行为不变，`index.ts` 只调 `installIpcSenderGuard()`。新增 `ipcSenderGuard.test.ts`，10 条：
+  - renderer.js 的页面发的消息，`on`、`once`、`addListener`、`prependListener`、`prependOnceListener` 都只在 `plugin-renderer:action` 上收得到；被拦的消息不会用掉 once 监听；
+  - `handle`、`handleOnce` 对它一律抛错，它自己的通道也一样（Electron 的 `handleOnce` 内部走 `this.handle`，实测确认，所以被拒的调用也不会用掉它）；
+  - 主窗口照常；子框架照旧被拦；主进程自己发的事件照常；按原来的函数能移除监听；
+  - `index.ts` 在注册任何 IPC 之前装上了它。`index.ts` 在测试里加载不了，这一条是读源码查的。
+- 三处小改：
+  - 隐藏的 WebContents 静音（`setAudioMuted(true)`）。
+  - 写进主进程日志的页面报错和脚本地址，换行、其他控制字符、Unicode 的行分隔符和双向文字控制符都换成空格，页面伪造不了日志行。
+  - 主窗口只接受主进程会转来的四种调用（`registerSidebarAction`、`registerPanel`、`openPanel`、`showNotification`），别的丢掉并在控制台警告，不再只排除 `getActiveSessionId`。
+  - SDK 文档两种语言补了"页面没有声音"和"日志每条一行"。
+- 逐一撤掉这次加的防护，8 项，每项都有测试失败：
+  - 主机名比对改回区分大小写：vitest 1 条失败；冒烟测试失败，`MyTool` 的按钮没注册上。
+  - 读文件改回用小写的主机名：vitest 1 条失败；冒烟测试照样通过，本机磁盘不区分大小写。
+  - 拦截里去掉 renderer.js 页面发消息那条：vitest 5 条失败；去掉调用那条：vitest 1 条失败；`index.ts` 里去掉 `installIpcSenderGuard()`：vitest 1 条失败。
+  - 去掉静音、去掉日志的字符替换、主窗口改回只排除 `getActiveSessionId`：各 vitest 1 条失败。
+- 整套 vitest：100 个文件，1422 个通过，另 2 个本来就标着 `it.fails`。`tsc -b`、`vite build`、`test:plugin-page`、`test:plugin-isolation` 通过；`test:plugin-renderer` 通过，输出 `{"started":7,"sidebarActions":8,"panelsOpened":2,"blocked":13,"controlReached":13,"webrtcBlocked":11,"webrtcControlReached":11,"sessionOnly":{"requests":0,"webrtc":0,"downloadsCancelled":1}}`，比上次多了 `MyTool` 和它的按钮。
+
+**还没做的**：
+- Windows：`security-sandbox.yml` 在 macOS 和 Windows 上跑 `test:plugin-renderer`，要推送后看 CI。
+- ~~测试没覆盖的：`index.ts` 里拒绝 renderer.js 用别的 IPC 通道的包装，只测了判断函数 `isPluginRendererSender`。~~ 已补（复查后），见上面。
+- 主窗口的处理器（可见的插件页面）读文件还是用小写的主机名。GETSSH 只支持 macOS 和 Windows，默认的磁盘不区分大小写，一般没事；用户数据放在区分大小写的 APFS 卷上时，名字带大写字母的插件，它的页面会 404。第 3 步把可见页面挪进各插件自己的 session 时一起改。
+- `contextBridge.executeInMainWorld` 在 Electron 44 还标着实验性。升级 Electron 时重跑 `test:plugin-renderer`，session 轮会查 preload 是不是还删得掉 `RTCPeerConnection`。
+- 第 3 步：可见的插件页面也挪出去，界面部分归 Codex。

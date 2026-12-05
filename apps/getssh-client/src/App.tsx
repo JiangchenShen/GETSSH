@@ -1,12 +1,12 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { TerminalPaneRenderer } from './components/TerminalPane';
-import { ShieldAlert } from 'lucide-react';
+import { FolderClosed, ShieldAlert } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence } from 'framer-motion';
 
 // Stores
 import { useAppStore } from './store/appStore';
-import { PaneNode, useSessionStore } from './store/sessionStore';
+import { useSessionStore, type PaneNode, type SessionProfile } from './store/sessionStore';
 import { Runbook, useWorkspaceStore } from './store/workspaceStore';
 
 // Hooks
@@ -19,7 +19,7 @@ import { useSessionManager } from './hooks/useSessionManager';
 
 
 // Components
-import { GlobalWorkspaceBar } from './components/GlobalWorkspaceBar';
+import { HomeNavigation } from './components/HomeNavigation';
 import { ContextSidebar } from './components/ContextSidebar';
 import { TidalDashboard } from './components/TidalDashboard';
 import { CreateWorkspaceModal } from './components/CreateWorkspaceModal';
@@ -34,7 +34,8 @@ import { ToastProvider } from './components/ToastProvider';
 import { IpcManager } from './components/IpcManager';
 import { StatusBar } from './components/StatusBar';
 import { SplitPane } from './components/SplitPane';
-import { getAvailableSplitDirection } from './utils/paneHelpers';
+import { findLeaf, getAvailableSplitDirection } from './utils/paneHelpers';
+import './components/WorkbenchShell.css';
 
 // Overlays
 import { UpdateToastOverlay } from './components/app-overlays/UpdateToastOverlay';
@@ -46,8 +47,6 @@ import { MigrationPresenceNotice } from './components/app-overlays/MigrationPres
 import { BackupRestartNotice } from './components/app-overlays/BackupRestartNotice';
 import { useAppLockSync } from './hooks/useAppLockSync';
 import { useAppLockStore } from './store/appLockStore';
-
-const DASHBOARD_EASE = [0.33, 1, 0.68, 1] as const;
 
 export type { AppConfig } from './store/appStore';
 
@@ -70,6 +69,8 @@ function AppMain() {
   const connecting = useSessionStore(state => state.connecting);
   const error = useSessionStore(state => state.error);
   const activeWorkspaceId = useWorkspaceStore(state => state.activeWorkspaceId);
+  const isVaultLocked = useWorkspaceStore(state => state.isVaultLocked);
+  const isSwitching = useWorkspaceStore(state => state.isSwitching);
 
   // App
   const appConfig = useAppStore(state => state.appConfig);
@@ -80,47 +81,83 @@ function AppMain() {
   const isCommandCenterOpen = useAppStore(state => state.isCommandCenterOpen);
   const setIsCommandCenterOpen = useAppStore(state => state.setIsCommandCenterOpen);
   const isAiCenterOpen = useAppStore(state => state.isAiCenterOpen);
-  const isSidebarCollapsed = useAppStore(state => state.isSidebarCollapsed);
   const isConfigLoaded = useAppStore(state => state.isConfigLoaded);
   
   // Local State
   const [pendingHighRiskRunbook, setPendingHighRiskRunbook] = useState<Runbook | null>(null);
-  const [lastActiveTab, setLastActiveTab] = useState<{ id: string; workspaceId: string } | null>(null);
-  const trackedWorkspaceRef = useRef(activeWorkspaceId);
-  const ignoredTabRef = useRef<string | null>(null);
-  useEffect(() => {
-    if (trackedWorkspaceRef.current !== activeWorkspaceId) {
-      trackedWorkspaceRef.current = activeWorkspaceId;
-      ignoredTabRef.current = activeTabId;
-      setLastActiveTab(null);
-      return;
-    }
-    if (!activeTabId) {
-      ignoredTabRef.current = null;
-    } else if (activeTabId !== ignoredTabRef.current
-      && tabs.some(tab => tab.id === activeTabId && tab.workspaceId === activeWorkspaceId && !tab.isTornOff && tab.paneTree)) {
-      setLastActiveTab({ id: activeTabId, workspaceId: activeWorkspaceId });
-    }
-  }, [activeWorkspaceId, activeTabId, tabs]);
-  const resumeTabId = lastActiveTab?.workspaceId === activeWorkspaceId
-    && tabs.some(tab => tab.id === lastActiveTab.id && tab.workspaceId === activeWorkspaceId && !tab.isTornOff && tab.paneTree)
-      ? lastActiveTab.id
-      : null;
+  const [assetsOpenFor, setAssetsOpenFor] = useState<string | null>(null);
+  const [workbenchAssetsFor, setWorkbenchAssetsFor] = useState<string | null>(null);
+  const workbenchAssetsButton = useRef<HTMLButtonElement>(null);
+  const workbenchAssetsDrawer = useRef<HTMLElement>(null);
   const workspaceTabs = tabs.filter(tab => !tab.isTornOff && (tab.workspaceId ?? activeWorkspaceId) === activeWorkspaceId);
-  const splitDirection = getAvailableSplitDirection(workspaceTabs.find(tab => tab.id === activeTabId)?.paneTree, activePaneId);
+  const activeTabTree = workspaceTabs.find(tab => tab.id === activeTabId)?.paneTree;
+  const splitDirection = getAvailableSplitDirection(activeTabTree, activePaneId);
+  const activeLeaf = activeTabTree?.type === 'leaf' ? activeTabTree
+    : activeTabTree && activePaneId ? findLeaf(activeTabTree, activePaneId) : null;
+  const showTerminal = selectedSessionIndex === null && activeLeaf?.paneType === 'terminal' && !isVaultLocked && !isSwitching;
+  const isHomeActive = selectedSessionIndex === null && !activeTabId;
+  const showFullHome = isHomeActive && !isVaultLocked;
+  const caption = isFullScreen ? undefined : isMac ? 'mac'
+    : window.electronAPI?.getEnvInfo?.().platform === 'win32' ? 'windows' : undefined;
+  const assetsOpen = showFullHome && !isSwitching && assetsOpenFor === activeWorkspaceId;
+  const workbenchAssetsOpen = !showFullHome && !isSwitching && !isVaultLocked && workbenchAssetsFor === activeWorkspaceId;
 
+  useEffect(() => {
+    if (!showFullHome || isSwitching) setAssetsOpenFor(null);
+  }, [showFullHome, isSwitching]);
 
+  useEffect(() => {
+    setWorkbenchAssetsFor(null);
+  }, [showFullHome, isSwitching, isVaultLocked, activeWorkspaceId, activeTabId, selectedSessionIndex]);
 
-  const handleHomeClick = () => {
+  useEffect(() => {
+    if (!workbenchAssetsOpen) return;
+    workbenchAssetsDrawer.current?.querySelector<HTMLInputElement>('input[type="text"]')?.focus();
+    const closeDrawer = (event: KeyboardEvent) => {
+      // Escape remains a terminal key when focus isn't inside the drawer.
+      if (event.key !== 'Escape' || !(event.target instanceof Element)
+        || !workbenchAssetsDrawer.current?.contains(event.target)) return;
+      event.preventDefault();
+      setWorkbenchAssetsFor(null);
+      workbenchAssetsButton.current?.focus();
+    };
+    window.addEventListener('keydown', closeDrawer);
+    return () => window.removeEventListener('keydown', closeDrawer);
+  }, [workbenchAssetsOpen]);
+
+  const selectTab = (id: string) => {
+    setSelectedSessionIndex(null);
+    setActiveTabId(id);
+  };
+
+  const createConnection = (address = '') => {
+    window.dispatchEvent(new CustomEvent('app:create-session', { detail: address }));
+  };
+
+  const editHost = (profile: SessionProfile) => {
+    const state = useSessionStore.getState();
+    const workspace = useWorkspaceStore.getState();
+    if (workspace.isSwitching || workspace.isVaultLocked || state.profilesWorkspaceId !== workspace.activeWorkspaceId) return;
+    const index = state.sessions.findIndex(session => session === profile || (profile.id && session.id === profile.id));
+    if (index < 0) return;
+    state.setError(null);
+    setSelectedSessionIndex(index);
+    setActiveTabId(null);
+  };
+
+  const dismissConnectionEditor = () => {
     const state = useSessionStore.getState();
     if (state.selectedSessionIndex !== null && state.sessions[state.selectedSessionIndex]?.isDraft) {
       state.setSessions(state.sessions.filter((_, index) => index !== state.selectedSessionIndex));
     }
     setSelectedSessionIndex(null);
-    setActiveTabId(null);
   };
 
-  const syncProfilesRef = useRef<any>(null);
+  const handleHomeClick = () => {
+    dismissConnectionEditor();
+    setActiveTabId(null);
+    setAssetsOpenFor(null);
+  };
 
   // Crypto Boot Check
   useCryptoBoot();
@@ -152,31 +189,9 @@ function AppMain() {
     splitPane
   } = useSessionManager();
 
-  syncProfilesRef.current = syncProfiles;
-
   useCoreAppEvents(setPendingHighRiskRunbook, syncProfiles, handleConnect);
 
   // Torn-off windows never render App: main.tsx mounts TornWindowApp for ?isHollow=true.
-
-  // Global Background & Glassmorphism Logic
-  let appBgStyle = { 
-    '--titlebar-height': isMac ? '40px' : '32px'
-  } as React.CSSProperties;
-  let containerClasses = '';
-
-  // 主工作区保持用户选择的底色；macOS 的根层让出原生 vibrancy，
-  // 左侧导航才能独立成为常驻毛玻璃，而不是模糊一块不透明的纯色。
-  // 文字颜色一律走 text-ink，不再写死 slate/neutral，否则换主题必然漏。
-  containerClasses = 'text-ink border-none';
-  if (!isDark) {
-    const uiOpacity = appConfig.enableGlassmorphism ? (appConfig.bgOpacity ?? 0.8) : 1;
-    appBgStyle = { ...appBgStyle, backgroundColor: `rgba(244, 244, 245, ${uiOpacity})` }; // --v2-bg 浅
-  } else if (!appConfig.enableGlassmorphism) {
-    appBgStyle = { ...appBgStyle, backgroundColor: '#09090b' }; // --v2-bg 深
-  } else {
-    const uiOpacity = appConfig.bgOpacity ?? 1;
-    appBgStyle = { ...appBgStyle, backgroundColor: `rgba(9, 9, 11, ${uiOpacity})` };
-  }
 
   /** Types the confirmed high-risk runbook into the active terminal (not executed: no newline). */
   const fillPendingRunbook = () => {
@@ -207,30 +222,20 @@ function AppMain() {
     <>
       <IpcManager />
       <div 
-        className={`w-screen h-screen overflow-hidden flex flex-col font-sans transition-all duration-200 ${containerClasses} ${isAppBlurred && appConfig.privacyMode ? 'blur-2xl brightness-50 pointer-events-none' : ''} relative`}
-        style={isMac ? { ...appBgStyle, backgroundColor: 'transparent' } : appBgStyle}
+        className={`w-screen h-screen overflow-hidden flex flex-col font-sans text-ink transition-[filter] duration-200 ${isAppBlurred && appConfig.privacyMode ? 'blur-2xl brightness-50 pointer-events-none' : ''} relative`}
+        style={isMac ? undefined : { backgroundColor: 'var(--v2-bg)' }}
       >
-        {/* Removed Duo-Tone Ambient Glow to let pure Liquid Glass shine through */}
-
-        <AnimatePresence>
-          {pendingHighRiskRunbook && (
-            <motion.div 
-               initial={{ opacity: 0, scale: 0.95 }}
-               animate={{ opacity: 1, scale: 1 }}
-               exit={{ opacity: 0, scale: 0.95 }}
-               role="dialog"
-               aria-modal="true"
-               aria-label="High Risk Operation"
-               className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/80 backdrop-blur-sm pointer-events-auto"
-            >
-              <div className="bg-[#1a1a1a] border border-red-500/30 p-8 rounded-xl max-w-md w-full shadow-2xl">
-                <h3 className="text-xl font-bold text-red-500 mb-4 flex items-center gap-2">
-                  <ShieldAlert className="w-6 h-6 animate-pulse" /> High Risk Operation
+        {pendingHighRiskRunbook && (
+          <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-scrim p-5 pointer-events-auto">
+              <div role="dialog" aria-modal="true" aria-label="High Risk Operation" className="ui-dialog-enter border border-line bg-surf rounded-xl max-w-md w-full p-5 shadow-2xl">
+                <h3 className="text-base font-bold text-ink mb-2 flex items-center gap-2">
+                  <ShieldAlert className="w-5 h-5 text-down" aria-hidden="true" /> High Risk Operation
                 </h3>
-                <p className="text-sm text-gray-300 mb-6">You are about to execute a high-risk runbook. Please enter your master password to authorize this action.</p>
+                <p className="text-sm text-ink-2 mb-4">You are about to execute a high-risk runbook. Please enter your master password to authorize this action.</p>
                 <CryptoModal 
                   mode="locked" 
-                  isDark={true}
+                  isDark={isDark}
+                  embedded
                   onSetup={async () => {}}
                   onUnlock={async (pwd) => {
                      // The main process checks the person: Touch ID / Windows Hello first, this
@@ -246,72 +251,56 @@ function AppMain() {
                   }}
                 />
               </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+          </div>
+        )}
 
-        {/* ── STANDARD LOCK SCREEN MOVED TO TIDAL DASHBOARD ── */}
-        {/* Main application grid */}
-          <div 
-            className="w-full h-full bg-transparent"
-            style={{
-               display: 'grid',
-               gridTemplateColumns: `var(--rail-width) ${isSidebarCollapsed ? 'var(--sidebar-width-collapsed)' : 'var(--sidebar-width)'} 1fr`,
-               gridTemplateRows: `${isFullScreen ? '0px' : 'var(--titlebar-height)'} minmax(0, 1fr) 38px`,
-               zIndex: 'var(--z-app-chrome)'
-            }}
-          >
-          {/* Workspace rail and assets share the persistent navigation surface. */}
-          <aside
-            aria-label={t('statusBar.workspace')}
-            className="workspace-navigation sidebar-material min-w-0 overflow-hidden"
-            style={{ gridColumn: '1 / 3', gridRow: '1 / 3', zIndex: 'var(--z-region-material)', display: 'grid', gridTemplateColumns: 'var(--rail-width) minmax(0, 1fr)' }}
-          >
-            <div className="workspace-rail-surface min-h-0 overflow-hidden">
-              <GlobalWorkspaceBar />
-            </div>
-            <div className="relative min-w-0 min-h-0 flex flex-col overflow-hidden">
-              <ContextSidebar 
-                onAddSession={() => window.dispatchEvent(new CustomEvent('app:create-session', { detail: '' }))}
-                onToggleAutoStart={toggleAutoStart}
-                onDeleteSession={deleteSession}
-              />
-            </div>
-          </aside>
+        <div className="workbench-top sidebar-material" data-caption={caption}>
+          <TabBar
+            tabs={isVaultLocked || isSwitching ? [] : workspaceTabs}
+            activeTabId={activeTabId}
+            onSelectTab={selectTab}
+            onCloseTab={closeTab}
+            onHomeClick={handleHomeClick}
+            isHomeActive={isHomeActive}
+            actions={!showFullHome && (
+              <button
+                ref={workbenchAssetsButton}
+                type="button"
+                className="workbench-header-action"
+                aria-label={t('assetFolders.assets')}
+                title={t('assetFolders.assets')}
+                aria-expanded={workbenchAssetsOpen}
+                aria-controls={workbenchAssetsOpen ? 'workbench-asset-drawer' : undefined}
+                onClick={() => setWorkbenchAssetsFor(workbenchAssetsOpen ? null : activeWorkspaceId)}
+                disabled={isSwitching || isVaultLocked}
+              >
+                <FolderClosed size={14} aria-hidden="true" />
+                <span>{t('assetFolders.assets')}</span>
+              </button>
+            )}
+            onSplit={showFullHome ? undefined : () => { if (activePaneId && splitDirection) splitPane(activePaneId, splitDirection); }}
+            canSplit={splitDirection !== null && !isSwitching && !isVaultLocked}
+          />
+        </div>
 
-            {/* Main Content Area (L5 Content) */}
-          <div style={{ gridColumn: '3 / 4', gridRow: '1 / 3', zIndex: 'var(--z-content)', backgroundColor: appBgStyle.backgroundColor }} className="flex flex-col min-h-0 overflow-hidden relative">
-            
-            {/* Tab Bar ALWAYS visible if tabs.length > 0 */}
-            <TabBar
-              tabs={workspaceTabs}
-              activeTabId={activeTabId}
-              onSelectTab={(id) => {
-                setActiveTabId(id);
-                setSelectedSessionIndex(null);
-              }}
-              onCloseTab={closeTab}
-              onHomeClick={handleHomeClick}
-              isHomeActive={selectedSessionIndex === null && !activeTabId}
-              onSplit={() => { if (activePaneId && splitDirection) splitPane(activePaneId, splitDirection); }}
-              canSplit={splitDirection !== null}
-            />
-
+        {/* The title bar stays visible while the terminal panes remain mounted on Home. */}
+        <div className="workbench-shell" hidden={showFullHome} data-terminal-active={showTerminal || undefined}>
+          <div className="workbench-content">
             <BackupRestartNotice />
-            <div className="flex-1 relative flex flex-col min-h-0 overflow-hidden">
+            <div className="workbench-session-frame">
               
               {/* Active Terminal Panes (+ the SFTP panel docked below the active tab) */}
               <SplitPane isDark={isDark} activeTabId={activeTabId}>
               {workspaceTabs.map((tab) => (
                 <div 
                   key={tab.id}
-                  className="absolute inset-0 flex flex-col"
+                  className="workbench-tab-view absolute inset-0 flex flex-col"
                   style={{ display: activeTabId === tab.id ? 'flex' : 'none', zIndex: activeTabId === tab.id ? 10 : 0 }}
                 >
                   {tab.paneTree ? (
                     <TerminalPaneRenderer node={tab.paneTree} tabId={tab.id} appConfig={appConfig} isDark={isDark} isTabActive={activeTabId === tab.id} onSplit={(paneId, direction) => splitPane(paneId, direction)} />
                   ) : (
-                    <div className="flex-1 flex items-center justify-center text-white/50">
+                    <div className="flex-1 flex items-center justify-center text-ink-3">
                       Waiting for Tidal Engine...
                     </div>
                   )}
@@ -319,21 +308,9 @@ function AppMain() {
               ))}
               </SplitPane>
 
-              {/* Welcome Dashboard Overlay */}
-              <AnimatePresence mode="wait">
-                {(selectedSessionIndex === null && !activeTabId) && (
-                  <motion.div 
-                    key="dashboard"
-                    initial={{ opacity: 0, scale: 0.98, filter: 'blur(4px)' }}
-                    animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
-                    exit={{ opacity: 0, scale: 0.98, filter: 'blur(4px)' }}
-                    transition={{ duration: 0.4, ease: DASHBOARD_EASE }}
-                    className="absolute inset-0 z-20 bg-transparent"
-                  >
-                    <TidalDashboard onConnect={handleConnect} resumeTabId={resumeTabId} />
-                  </motion.div>
-                )}
-              </AnimatePresence>
+              {isHomeActive && isVaultLocked && (
+                <TidalDashboard onConnect={handleConnect} />
+              )}
 
               {/* Connect Form Overlay */}
               <ConnectFormOverlay
@@ -346,16 +323,32 @@ function AppMain() {
                 error={error}
                 handleConnect={handleConnect}
                 syncProfiles={syncProfiles}
-                onCancel={handleHomeClick}
+                onCancel={dismissConnectionEditor}
               />
-
             </div>
-
+            {workbenchAssetsOpen && (
+              <aside id="workbench-asset-drawer" ref={workbenchAssetsDrawer} aria-label={t('assetFolders.assets')} className="workbench-asset-drawer">
+                <ContextSidebar onAddSession={createConnection} onToggleAutoStart={toggleAutoStart}
+                  onDeleteSession={deleteSession} onClose={() => {
+                    setWorkbenchAssetsFor(null);
+                    workbenchAssetsButton.current?.focus();
+                  }} />
+              </aside>
+            )}
           </div>
-          <div style={{ gridColumn: '1 / 4', gridRow: '3 / 4', zIndex: 'var(--z-content)' }}>
-            <StatusBar />
+          <div className="workbench-bottom">
+            <StatusBar pollSentinel={!showFullHome} />
           </div>
         </div>
+
+        {showFullHome && (
+          <TidalDashboard onConnect={handleConnect} onEdit={editHost}
+            navigation={<HomeNavigation onHome={handleHomeClick} hostsOpen={assetsOpen}
+              onHosts={() => setAssetsOpenFor(assetsOpen ? null : activeWorkspaceId)} />}
+            notice={<BackupRestartNotice />}
+            assets={assetsOpen && <ContextSidebar onAddSession={createConnection} onToggleAutoStart={toggleAutoStart}
+              onDeleteSession={deleteSession} onClose={() => setAssetsOpenFor(null)} />} />
+        )}
 
         {/* Overlays / Modals */}
         <CreateWorkspaceModal />

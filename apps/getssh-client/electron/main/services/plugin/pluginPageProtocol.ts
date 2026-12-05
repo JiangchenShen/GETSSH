@@ -22,16 +22,17 @@ const DENY_ALL_CSP = "default-src 'none'; form-action 'none'; base-uri 'none'";
 
 /**
  * renderer.js runs in a page of the plugin's own host, getssh-plugin://<plugin>/?renderer=<path>,
- * so it gets the same policy as the plugin's other pages. A srcdoc or about:blank frame would take
- * the main window's policy instead, whose connect-src reaches localhost and the AI services.
+ * so it gets the same policy as the plugin's other pages, in a WebContents of its own
+ * (pluginRendererHost.ts).
  */
 const RENDERER_PARAM = 'renderer';
+// The app's language for getLocale(), which the page's preload reads from the URL.
 const LOCALE_PARAM = 'locale';
 // How many times the plugin was installed since GETSSH started: an update changes the page URL,
-// and the window replaces the plugin's frame. The handler itself ignores it.
+// and the plugin's WebContents is replaced. The handler itself ignores it.
 const INSTALL_PARAM = 'install';
 const MAX_RENDERER_PATH = 1024;
-// A language tag such as zh-CN (the app's language, for getLocale()); nothing else reaches the page.
+// A language tag such as zh-CN; nothing else goes into the URL.
 const LOCALE_TAG = /^[a-z]{2,8}(?:-[a-z0-9]{1,8}){0,4}$/i;
 
 /**
@@ -44,8 +45,9 @@ const LOCALE_TAG = /^[a-z]{2,8}(?:-[a-z0-9]{1,8}){0,4}$/i;
  * where it can reach, not which of its code runs. Non-HTML files get the policy too, so an SVG
  * opened as a document or a worker script from this scheme is held to it.
  *
- * Not covered: WebRTC. Chromium enforces no CSP directive for it, and a page can still reach a
- * STUN or TURN server.
+ * Not covered: WebRTC, for which Chromium enforces no CSP directive. Pages get a
+ * Connection-Allowlist and the WebRTC guard for it instead, and WebRTC never uses UDP
+ * (PLUGIN_PAGE_CONNECTION_ALLOWLIST, withWebRtcGuard, disableWebRtcUdp).
  */
 export function pluginPageCsp(host: string): string {
   if (!PLUGIN_HOST.test(host)) throw new Error('Invalid plugin host');
@@ -66,6 +68,58 @@ export function pluginPageCsp(host: string): string {
 }
 
 /**
+ * Sent with every plugin page and renderer.js page. Chromium then drops the page's ICE servers
+ * (STUN and TURN over UDP, TCP or TLS) and ignores addIceCandidate(); srcdoc frames inside the
+ * page inherit the list. The page's own getssh-plugin://<plugin> stays allowed: an empty list
+ * also blocks the plugin's own frames.
+ *
+ * Pages only. In Electron 44 (Chromium 152) a response that turns into a download with this header
+ * crashed the main process: an iframe on a .bin file of the plugin was enough. Files and error
+ * answers go without it.
+ */
+export const PLUGIN_PAGE_CONNECTION_ALLOWLIST = '(response-origin);webrtc=block';
+
+/**
+ * Chromium 152 still lets a page with the list above start WebRTC: remote candidates written into
+ * the SDP get connectivity checks (over TCP when UDP is off), and their host names DNS lookups.
+ * This script comes first on every page, so the page has no RTCPeerConnection to start it with.
+ * A srcdoc frame gets a fresh one, but it inherits the list, and Chromium 152 ends the plugin's
+ * renderer process when the frame creates one. SVG documents, the other pages of the scheme that
+ * run scripts, run none (svgCsp). From Chromium 157 the browser gives such frames no sockets and
+ * no DNS at all, and the list alone would do.
+ */
+const WEBRTC_GUARD = '<script>delete window.RTCPeerConnection; delete window.webkitRTCPeerConnection;</script>';
+
+// What may come before the guard, read the way the HTML parser reads it: a byte order mark, then
+// white space (its five characters), comments, bogus comments (<?xml ...?>, <!x>, </ x>) and the
+// doctype, none of which runs anything. '<!-->' and '<!--->' are whole comments, and '--!>' also
+// ends one: a search for the next '-->' would take the plugin's own <script> for part of a comment
+// and put the guard after it. A script ahead of the doctype would put the page in quirks mode.
+const PAGE_PROLOGUE = /^\uFEFF?(?:[\t\n\f\r ]|<!--(?:-?>|[\s\S]*?--!?>)|<!(?!--)[^>]*>|<\?[^>]*>|<\/(?![A-Za-z])[^>]*>)*/;
+
+/** The page with the WebRTC guard ahead of everything the page runs. */
+export function withWebRtcGuard(html: string): string {
+  const prologue = PAGE_PROLOGUE.exec(html)?.[0] ?? '';
+  return prologue + WEBRTC_GUARD + html.slice(prologue.length);
+}
+
+/** SVG opened as a document runs no scripts; as an image (<img>, CSS) it never runs any. */
+function svgCsp(csp: string): string {
+  return `${csp}; sandbox`;
+}
+
+/**
+ * WebRTC may use UDP only through a proxy, and Chromium proxies no UDP: with this policy no
+ * WebContents sends STUN, TURN over UDP or UDP connectivity checks. GETSSH itself uses no WebRTC.
+ */
+export const WEBRTC_IP_HANDLING_POLICY = 'disable_non_proxied_udp';
+
+/** Gives every WebContents created from now on (windows, and later plugin views) that policy. */
+export function disableWebRtcUdp(app: Pick<Electron.App, 'on'>): void {
+  app.on('web-contents-created', (_event, contents) => contents.setWebRTCIPHandlingPolicy(WEBRTC_IP_HANDLING_POLICY));
+}
+
+/**
  * A manifest's `renderer` as a '/'-separated path inside the plugin folder, or null for anything
  * but a plain relative path: '..', an absolute path, a backslash or a drive letter.
  */
@@ -77,13 +131,13 @@ export function rendererScriptPath(renderer: unknown): string | null {
 }
 
 export interface PluginRendererPage {
-  /** The plugin folder: the page's host, and the data-plugin-id of the frame it runs in. */
+  /** The plugin folder: the page's host, and the plugin its WebContents speaks for. */
   pluginId: string;
   url: string;
 }
 
 /**
- * The renderer.js page of every plugin that declares one, for the main window to open. A plugin
+ * The renderer.js page of every plugin that declares one, for pluginRendererHost to open. A plugin
  * is left out when its folder cannot be a host of the scheme or its renderer is not a file inside
  * its folder (symbolic links resolved); the other plugins are not affected. `installs` counts each
  * plugin's installs since GETSSH started.
@@ -221,21 +275,40 @@ function pluginBridgeScript(pluginId: string): string {
 }
 
 /**
- * The page renderer.js runs in: the bridge, the app's language for getLocale(), then the script.
- * renderer.js only registers UI, so invokeBackend() fails at once there instead of waiting for an
- * answer nobody sends (only a panel's PluginPane answers it).
+ * The page renderer.js runs in, top-level in a WebContents of its own: the WebRTC guard, then the
+ * script. window.GETSSH comes from the WebContents' preload (electron/preload/pluginRenderer.ts).
  */
-function rendererPage(pluginId: string, script: string, locale: string | null): string {
+function rendererPage(script: string): string {
   const src = '/' + script.split('/').map(encodeURIComponent).join('/');
-  const setup = [
-    locale ? `window.__GETSSH_LOCALE = ${JSON.stringify(locale)};` : '',
-    "window.GETSSH.invokeBackend = function () { return Promise.reject(new Error('invokeBackend() is not available in renderer.js; call it from a plugin page.')); };",
-  ].join('\n');
-  return `<!doctype html><html><head><meta charset="utf-8">${pluginBridgeScript(pluginId)}<script>${setup}</script></head><body><script src="${src}"></script></body></html>`;
+  return withWebRtcGuard(`<!doctype html><html><head><meta charset="utf-8"></head><body><script src="${src}"></script></body></html>`);
+}
+
+/**
+ * Added to the CSP of the renderer.js page. As a top-level page it would get
+ * getssh-plugin://<plugin> for its origin, and an about:blank frame it made would be same-origin,
+ * that frame's RTCPeerConnection within reach. Sandboxed, the page keeps the opaque origin the
+ * sandboxed iframe in the main window gave it, and gets no dialogs, popups or downloads.
+ */
+export const RENDERER_PAGE_SANDBOX = 'sandbox allow-scripts';
+
+/** A renderer.js page URL with the app's language for getLocale(), if it is a language tag. */
+export function withRendererLocale(url: string, locale: string | null | undefined): string {
+  return locale && LOCALE_TAG.test(locale) ? `${url}&${LOCALE_PARAM}=${encodeURIComponent(locale)}` : url;
+}
+
+export interface PluginPageHandlerOptions {
+  /**
+   * The one plugin this handler serves (the session of its renderer.js), by its folder name; other
+   * hosts get 404. Chromium lowers the host of a standard scheme, so the host matches it in any
+   * case, and the files come from this folder name, which keeps the plugin's capitals.
+   */
+  plugin?: string;
 }
 
 /** The protocol.handle handler for getssh-plugin://, serving files under pluginsDir. */
-export function createPluginPageHandler(pluginsDir: string): (request: Request) => Promise<Response> {
+export function createPluginPageHandler(pluginsDir: string, options: PluginPageHandlerOptions = {}): (request: Request) => Promise<Response> {
+  const plugin = options.plugin;
+  if (plugin !== undefined && !PLUGIN_HOST.test(plugin)) throw new Error('Invalid plugin folder name');
   return async (request) => {
     let csp = DENY_ALL_CSP;
     const respond = (body: BodyInit | null, status: number, headers: Record<string, string> = {}) =>
@@ -243,19 +316,21 @@ export function createPluginPageHandler(pluginsDir: string): (request: Request) 
 
     let pluginId: string;
     let pluginPath: string;
-    let renderer: { script: string; locale: string | null } | null = null;
+    let renderer: { script: string } | null = null;
     try {
       const parsedUrl = new URL(request.url);
-      pluginId = parsedUrl.hostname;
+      const host = parsedUrl.hostname;
+      // Both are ASCII (PLUGIN_HOST), so lowering them compares letters only.
+      if (plugin !== undefined && host.toLowerCase() !== plugin.toLowerCase()) return respond('Not Found', 404);
+      pluginId = plugin ?? host;
       // Throws for a host it cannot put in a policy; the answer then keeps the deny-all policy.
-      csp = pluginPageCsp(pluginId);
+      csp = pluginPageCsp(host);
       let pathname = decodeURIComponent(parsedUrl.pathname).replace(/^\/+/, '');
       if (!pathname && parsedUrl.searchParams.has(RENDERER_PARAM)) {
         // The renderer.js page: the checks below then apply to the script it loads.
         const script = rendererScriptPath(parsedUrl.searchParams.get(RENDERER_PARAM));
         if (!script) return respond('Bad Request: invalid renderer path', 400);
-        const locale = parsedUrl.searchParams.get(LOCALE_PARAM);
-        renderer = { script, locale: locale && LOCALE_TAG.test(locale) ? locale : null };
+        renderer = { script };
         pathname = script;
       }
       const pluginDir = path.join(pluginsDir, pluginId);
@@ -275,7 +350,11 @@ export function createPluginPageHandler(pluginsDir: string): (request: Request) 
     if (!stats.isFile()) return respond('Not Found', 404);
 
     if (renderer) {
-      return respond(rendererPage(pluginId, renderer.script, renderer.locale), 200, { 'content-type': 'text/html; charset=utf-8' });
+      csp = `${csp}; ${RENDERER_PAGE_SANDBOX}`;
+      return respond(rendererPage(renderer.script), 200, {
+        'content-type': 'text/html; charset=utf-8',
+        'connection-allowlist': PLUGIN_PAGE_CONNECTION_ALLOWLIST,
+      });
     }
 
     if (pluginPath.toLowerCase().endsWith('.html') || pluginPath.toLowerCase().endsWith('.htm')) {
@@ -291,12 +370,17 @@ export function createPluginPageHandler(pluginsDir: string): (request: Request) 
       const modifiedText = text.includes('<head>')
         ? text.replace('<head>', '<head>' + injection)
         : injection + text;
-      return respond(modifiedText, 200, { 'content-type': 'text/html; charset=utf-8' });
+      return respond(withWebRtcGuard(modifiedText), 200, {
+        'content-type': 'text/html; charset=utf-8',
+        'connection-allowlist': PLUGIN_PAGE_CONNECTION_ALLOWLIST,
+      });
     }
 
     // For non-HTML files, fetch manually to ensure correct MIME types on macOS. Streamed: a
     // plugin's 400 MB asset requested many times at once must not be read whole each time.
+    const contentType = contentTypeFor(pluginPath);
+    if (contentType === 'image/svg+xml') csp = svgCsp(csp);
     const body = Readable.toWeb(fs.createReadStream(pluginPath)) as unknown as ReadableStream;
-    return respond(body, 200, { 'content-type': contentTypeFor(pluginPath), 'content-length': String(stats.size) });
+    return respond(body, 200, { 'content-type': contentType, 'content-length': String(stats.size) });
   };
 }

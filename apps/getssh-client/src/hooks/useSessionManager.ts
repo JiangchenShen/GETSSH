@@ -71,10 +71,50 @@ export const useSessionManager = () => {
   };
 
   const handleConnect = async (targetSession: any) => {
+    // Read synchronously: a second click can arrive before React renders the disabled state.
+    const { connecting, tabs, activeTabId: originTabId, activePaneId: originPaneId, selectedSessionIndex: originEditor } = useSessionStore.getState();
+    if (connecting) return;
+    const connectionWorkspaceId = useWorkspaceStore.getState().activeWorkspaceId;
+    const destinationTab = (candidates: typeof tabs) => candidates.find(tab => tab.id === originTabId
+      && !tab.isTornOff && (tab.workspaceId ?? connectionWorkspaceId) === connectionWorkspaceId);
+    const originTree = destinationTab(tabs)?.paneTree;
+    const activeLeaf = originTree && originPaneId ? findLeaf(originTree, originPaneId) : null;
+    const destinationPaneId = originTree
+      ? (activeLeaf?.paneType === 'welcome' ? activeLeaf : findWelcomePane(originTree))?.paneId
+      : undefined;
+    const stayedInWorkspace = () => useWorkspaceStore.getState().activeWorkspaceId === connectionWorkspaceId;
+    const canReveal = () => {
+      const current = useSessionStore.getState();
+      return stayedInWorkspace() && current.activeTabId === originTabId
+        && current.activePaneId === originPaneId && current.selectedSessionIndex === originEditor;
+    };
+    const reportFailure = (reason: string) => {
+      if (!stayedInWorkspace()) return;
+      const missingSavedCredential = reason === 'The saved credentials could not be read (not_found)'
+        || (Boolean(targetSession.privateKeyPath) && reason === 'The saved credentials could not be read (io)');
+      const message = missingSavedCredential
+        ? t(targetSession.keyId ? 'connection.savedKeyUnavailable'
+          : targetSession.privateKeyPath ? 'connection.keyFileUnavailable' : 'connection.savedCredentialsUnavailable')
+        : reason;
+      setError(message);
+      if (missingSavedCredential && originEditor === null && canReveal() && targetSession.id) {
+        const workspace = useWorkspaceStore.getState();
+        const current = useSessionStore.getState();
+        const index = current.sessions.findIndex(profile => profile.id === targetSession.id && !profile.isDraft && !profile.isQuickConnect);
+        if (!workspace.isSwitching && !workspace.isVaultLocked
+            && current.profilesWorkspaceId === connectionWorkspaceId && index >= 0) {
+          setSelectedSessionIndex(index);
+          return;
+        }
+      }
+      // Direct connections from Command Center have no form to show their error in a split.
+      if (originTabId && originEditor === null) {
+        useAppStore.getState().addToast(message, 'error');
+      }
+    };
     setError(null);
     setConnecting(true);
 
-    const connectionWorkspaceId = useWorkspaceStore.getState().activeWorkspaceId;
     const config = {
       ...buildConnectionConfig(targetSession, appConfig),
       profileId: targetSession.isQuickConnect ? undefined : targetSession.id,
@@ -82,13 +122,15 @@ export const useSessionManager = () => {
     };
     
     const payload = { ...config, enableAuditLogging: appConfig.enableAuditLogging };
-    const res = await window.electronAPI.sshConnect(payload);
-    setConnecting(false);
+    try {
+      const res = await window.electronAPI.sshConnect(payload);
+      if (!res.success || !res.sessionId) {
+        reportFailure(res.error === 'Host denied (verification failed)' ? t('connection.hostDenied') : res.error || t('connection.failed'));
+        return;
+      }
 
-    if (res.success && res.sessionId) {
-      const stayedInWorkspace = useWorkspaceStore.getState().activeWorkspaceId === connectionWorkspaceId;
       const startupCommand = buildStartupCommand(targetSession);
-      if (stayedInWorkspace && startupCommand && window.confirm(t('connection.confirmStartup', { command: startupCommand }))) {
+      if (stayedInWorkspace() && startupCommand && window.confirm(t('connection.confirmStartup', { command: startupCommand }))) {
         window.electronAPI.sshWrite(res.sessionId, `${startupCommand}\n`);
       }
       const tabTitle = targetSession.alias || `${config.username}@${config.host}`;
@@ -97,43 +139,39 @@ export const useSessionManager = () => {
       const paneConfig = stripConnectionSecrets(config);
       const paneTree: PaneLeaf = { type: 'leaf', paneId: rootPaneId, paneType: 'terminal', sessionId: res.sessionId, config: paneConfig };
 
-      const sessionState = useSessionStore.getState();
-      const latestTabs = sessionState.tabs;
-      const targetTabId = stayedInWorkspace ? sessionState.activeTabId : null;
-      const targetActivePaneId = stayedInWorkspace ? sessionState.activePaneId : null;
-      const currentTab = latestTabs.find(t => t.id === targetTabId && (t.workspaceId ?? connectionWorkspaceId) === connectionWorkspaceId);
-      let targetPaneId: string | null = null;
-      if (currentTab && currentTab.paneTree) {
-        if (targetActivePaneId) {
-            const activeLeaf = findLeaf(currentTab.paneTree, targetActivePaneId);
-            if (activeLeaf && activeLeaf.paneType === 'welcome') targetPaneId = activeLeaf.paneId;
-        }
-        if (!targetPaneId) {
-            const welcomeLeaf = findWelcomePane(currentTab.paneTree);
-            if (welcomeLeaf) targetPaneId = welcomeLeaf.paneId;
+      const tree = destinationTab(useSessionStore.getState().tabs)?.paneTree;
+      const destination = tree && destinationPaneId ? findLeaf(tree, destinationPaneId) : null;
+      let attached = false;
+      if (destination?.paneType === 'welcome') {
+        // Keep the original split destination even if another pane gains focus during login.
+        const result = await callTidal('replace pane with terminal', window.electronAPI.tidalReplacePane(destination.paneId, 'terminal', res.sessionId, JSON.stringify(paneConfig)));
+        if (result.success) {
+          attached = true;
+          const latestTabs = useSessionStore.getState().tabs;
+          const tab = destinationTab(latestTabs);
+          const current = tab?.paneTree ? findLeaf(tab.paneTree, destination.paneId) : null;
+          // Tidal can broadcast the replacement before the invoke reply.
+          if (current?.paneType === 'welcome') {
+            setTabs(latestTabs.map(item => item === tab && item.paneTree ? {
+              ...item,
+              paneTree: updateLeafInTree(item.paneTree, destination.paneId, { paneType: 'terminal', sessionId: res.sessionId, config: paneConfig }),
+            } : item));
+          }
+          if (current && canReveal()) {
+            setSelectedSessionIndex(null);
+            setActivePaneId(destination.paneId);
+          }
         }
       }
-
-      if (targetPaneId) {
-        setTabs(latestTabs.map(t => {
-          if (t.id !== targetTabId || !t.paneTree) return t;
-          return {
-            ...t,
-            workspaceId: connectionWorkspaceId,
-            paneTree: updateLeafInTree(t.paneTree, targetPaneId!, { paneType: 'terminal', sessionId: res.sessionId, config: paneConfig }),
-          };
-        }));
-        // The local tree already shows the terminal; a tidal failure is logged by callTidal.
-        await callTidal('replace pane with terminal', window.electronAPI.tidalReplacePane(targetPaneId, 'terminal', res.sessionId, JSON.stringify(paneConfig)));
-      } else {
-        setTabs([...latestTabs, {
+      if (!attached) {
+        setTabs([...useSessionStore.getState().tabs, {
           id: res.sessionId,
           title: tabTitle,
           config,
           workspaceId: connectionWorkspaceId,
           paneTree,
         }]);
-        if (stayedInWorkspace) {
+        if (canReveal()) {
           setActiveTabId(res.sessionId);
           setActivePaneId(rootPaneId);
           setSelectedSessionIndex(null);
@@ -144,12 +182,10 @@ export const useSessionManager = () => {
         const current = useSessionStore.getState();
         current.setSessions(current.sessions.filter(session => session.id !== targetSession.id));
       }
-    } else if (useWorkspaceStore.getState().activeWorkspaceId === connectionWorkspaceId) {
-      if (res.error === 'Host denied (verification failed)') {
-        setError(t('connect.hostDenied'));
-      } else {
-        setError(res.error || t('connect.failed'));
-      }
+    } catch (error) {
+      reportFailure(error instanceof Error && error.message ? error.message : t('connection.failed'));
+    } finally {
+      setConnecting(false);
     }
   };
 
