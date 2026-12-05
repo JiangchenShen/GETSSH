@@ -9,6 +9,7 @@ import { AiSettingsModal as AiSettingsPane } from '../components/AiSettingsModal
 import { PluginCenterModal as PluginCenterPane } from '../components/PluginCenterModal';
 import { SettingsPane } from '../components/SettingsPane';
 import { SETTINGS_TABS, type SettingsTab } from '../components/SettingsView';
+import { ToolboxCenter } from '../components/ToolboxCenter';
 
 interface ErrorBoundaryProps {
   paneId: string;
@@ -204,6 +205,7 @@ class PaneRegistry {
     });
     this.register('center:ai', () => <AiSettingsPane />);
     this.register('center:plugin', () => <PluginCenterPane />);
+    this.register('center:toolbox', () => <ToolboxCenter />);
     this.register('center:secure', () => <SettingsPane initialTab="Security" />);
     this.register('center:settings', ({ node }) => {
       const requested = node.config && 'centerType' in node.config ? node.config.settingsTab : undefined;

@@ -73,7 +73,8 @@ const testProfiles = ['Alpha', 'Beta', 'Gamma'].map((name, index) => ({
     const assertSimpleHome = async () => {
       await expect(home().locator('.home-connect, .home-resume, .home-summary, .home-session-tabs')).toHaveCount(0);
       await expect(home().locator('.home-navigation-list > button')).toHaveCount(2);
-      await expect(home().locator('.home-navigation-tools > button')).toHaveCount(4);
+      await expect(home().locator('.home-navigation-tools > button')).toHaveCount(5);
+      await expect(home().getByRole('button', { name: copy.toolbox.title, exact: true })).toBeVisible();
       await expect(home().getByRole('button', { name: /^(文件|Files)(管理)?$/i, includeHidden: true })).toHaveCount(0);
     };
     const assertNoHorizontalOverflow = async () => {

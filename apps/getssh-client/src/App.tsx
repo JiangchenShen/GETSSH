@@ -145,12 +145,16 @@ function AppMain() {
     setActiveTabId(null);
   };
 
-  const handleHomeClick = () => {
+  const dismissConnectionEditor = () => {
     const state = useSessionStore.getState();
     if (state.selectedSessionIndex !== null && state.sessions[state.selectedSessionIndex]?.isDraft) {
       state.setSessions(state.sessions.filter((_, index) => index !== state.selectedSessionIndex));
     }
     setSelectedSessionIndex(null);
+  };
+
+  const handleHomeClick = () => {
+    dismissConnectionEditor();
     setActiveTabId(null);
     setAssetsOpenFor(null);
   };
@@ -319,7 +323,7 @@ function AppMain() {
                 error={error}
                 handleConnect={handleConnect}
                 syncProfiles={syncProfiles}
-                onCancel={handleHomeClick}
+                onCancel={dismissConnectionEditor}
               />
             </div>
             {workbenchAssetsOpen && (
