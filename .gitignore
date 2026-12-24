@@ -67,6 +67,7 @@ _ui_snapshot.tgz
 apps/getssh-client/electron/**/*.d.ts
 apps/getssh-client/src/types/ipc.d.ts
 apps/getssh-client/src/types/store.d.ts
+apps/getssh-client/src/types/toolbox.d.ts
 apps/getssh-client/vite.config.d.mts
 
 # Security Reports
