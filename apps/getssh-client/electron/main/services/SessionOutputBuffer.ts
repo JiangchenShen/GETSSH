@@ -1,4 +1,5 @@
 import { broadcastToAllWindows } from '../windowRegistry';
+import { terminalOutputDelivery } from './TerminalOutputDelivery';
 
 /**
  * Per-session terminal output ring, kept in the main process.
@@ -55,9 +56,10 @@ function trim(ring: Ring) {
   }
 }
 
-/** Record output for `sessionId` and deliver it to every window as `(data, endOffset)`. */
+/** Record output using the path selected when the terminal session opened. */
 export function emitSessionData(sessionId: string, data: string) {
   if (!data || droppedSessions.has(sessionId)) return;
+  if (terminalOutputDelivery.append(sessionId, data)) return;
 
   let ring = rings.get(sessionId);
   if (!ring) {
@@ -82,6 +84,8 @@ export function emitSessionData(sessionId: string, data: string) {
  * than what the ring still holds, or past its end, the whole ring is returned with `reset: true`.
  */
 export function readScrollback(sessionId: string, fromOffset?: number): ScrollbackResult {
+  const nativeReplay = terminalOutputDelivery.read(sessionId, fromOffset);
+  if (nativeReplay) return nativeReplay;
   const ring = rings.get(sessionId);
   const start = ring ? ring.start : 0;
   const end = ring ? ring.end : 0;
@@ -110,6 +114,7 @@ export function readScrollback(sessionId: string, fromOffset?: number): Scrollba
 
 /** Forget a session's output. Later output for the same id is ignored. */
 export function dropSession(sessionId: string) {
+  terminalOutputDelivery.drop(sessionId);
   rings.delete(sessionId);
   droppedSessions.add(sessionId);
   if (droppedSessions.size > MAX_DROPPED_SESSIONS) {

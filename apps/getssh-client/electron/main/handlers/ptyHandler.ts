@@ -6,7 +6,7 @@
  *   - 'telnet' → raw net.Socket with Telnet NVT negotiation (vt100 termType for network gear)
  * 
  * Data path (both protocols):
- *   Main → Renderer: emitSessionData → every window gets (`ssh-data-${sessionId}`, str, endOffset)
+ *   Main → Renderer: shared session output service
  *   Main ← Renderer: ipcMain.on('ssh-write', { sessionId, data })   [reuses SSH write channel]
  *   Main ← Renderer: ipcMain.handle('ssh-connect', config)          [reuses SSH connect IPC]
  */
@@ -16,6 +16,7 @@ import { StringDecoder } from 'node:string_decoder';
 import { connectionManager } from '../services/ConnectionManager';
 import { sshBridge } from '../services/SSHBridge';
 import { emitSessionData } from '../services/SessionOutputBuffer';
+import { terminalOutputDelivery } from '../services/TerminalOutputDelivery';
 import { broadcastToAllWindows } from '../windowRegistry';
 
 // Lazy-load node-pty to avoid issues when native module not present
@@ -49,7 +50,7 @@ async function finishSession(sessionId: string, onEnded: SessionEndedHandler) {
   sessionProtocols.delete(sessionId);
   sshBridge.cleanupSession(sessionId);
   await connectionManager.removeSession(sessionId);
-  broadcastToAllWindows(`ssh-closed-${sessionId}`);
+  if (!terminalOutputDelivery.close(sessionId)) broadcastToAllWindows(`ssh-closed-${sessionId}`);
   try {
     await onEnded(sessionId);
   } catch (e) {
@@ -130,8 +131,9 @@ export async function spawnLocalTerminal(
     });
 
     localPtyProcesses.set(sessionId, ptyProcess);
+    terminalOutputDelivery.open(sessionId);
 
-    // Pipe PTY output → every window (through the session output ring)
+    // Send PTY output through the same replay and live delivery as SSH.
     ptyProcess.onData((data: string) => {
       emitOutput(sessionId, data);
     });
@@ -377,6 +379,7 @@ export async function spawnTelnetSession(
       }
       connected = true;
       telnetSockets.set(sessionId, socket);
+      terminalOutputDelivery.open(sessionId);
       connectionManager.sessions.set(sessionId, { client: null as any, stream: null });
       connectionManager.updatePowerSaveBlocker();
 

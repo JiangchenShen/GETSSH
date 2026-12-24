@@ -229,6 +229,7 @@
     },
     "terminal": {
       "sessionClosed": "会话已断开",
+      "outputReplayGap": "部分终端输出已超出回放范围，当前显示最近的输出。",
       "pressEnterReconnect": "重新连接",
       "pressEscMenu": "关闭窗格",
       "fontFamily": "终端字体",

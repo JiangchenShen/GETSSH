@@ -229,6 +229,7 @@
     },
     "terminal": {
       "sessionClosed": "Session Closed",
+      "outputReplayGap": "Some terminal output is no longer available. Showing the most recent output.",
       "pressEnterReconnect": "to Reconnect",
       "pressEscMenu": "to Return to Menu",
       "fontFamily": "Font Family",

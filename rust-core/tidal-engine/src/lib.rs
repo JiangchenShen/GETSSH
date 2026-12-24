@@ -8,5 +8,6 @@ pub mod handlers;
 pub mod state;
 pub mod workspace;
 pub mod network;
+mod terminal_output;
 
 

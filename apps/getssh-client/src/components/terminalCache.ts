@@ -11,8 +11,10 @@ export interface XtermCacheEntry {
   webglAddon?: WebglAddon;
   ligaturesAddon?: LigaturesAddon;
   element: HTMLDivElement;
-  /** Session output offset (main-process ring) already written into `term`. */
+  /** Resume position in main's output. Updated after parsing on the flow-controlled path. */
   lastOffset?: number;
+  /** Identifies the current output subscription when a cached terminal remounts. */
+  outputToken?: string;
   /** ssh-closed arrived; kept per entry so it is not lost while the pane is unmounted. */
   closed?: boolean;
   notifyClosed?: () => void;

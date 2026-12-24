@@ -18,6 +18,15 @@ export interface HostVerificationData {
   oldFingerprint?: string;
 }
 
+export interface TerminalOutputBatch {
+  token: string;
+  data: string;
+  /** Absolute UTF-16 offset at the end of data. */
+  endOffset: number;
+  reset: boolean;
+  gap: boolean;
+}
+
 export interface BackendConfig {
   confirmQuit?: boolean;
   globalHotkey?: string;
