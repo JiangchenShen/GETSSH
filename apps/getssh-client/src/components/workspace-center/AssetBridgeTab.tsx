@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Check, Loader2 } from 'lucide-react';
 import { useWorkspaceStore } from '../../store/workspaceStore';
 import { useSessionStore } from '../../store/sessionStore';
+import { settingFieldClass } from '../settings/SettingsControls';
 
 export const AssetBridgeTab: React.FC = () => {
   const { t } = useTranslation();
@@ -117,7 +118,7 @@ export const AssetBridgeTab: React.FC = () => {
           {t('workspaceCenter.selectSourceWorkspace', 'Source Workspace')}
         </label>
         <select id="bridge-source-workspace" value={sourceWorkspaceId} onChange={event => setSourceWorkspaceId(event.target.value)}
-          className="min-h-10 w-full min-w-0 max-w-sm rounded-md border border-line bg-surf px-3 text-sm text-ink outline-none focus:border-[var(--center-accent)]">
+          className={`${settingFieldClass} max-w-sm`}>
           <option value="">{t('workspaceCenter.chooseWorkspace', 'Choose a workspace')}</option>
           {otherWorkspaces.map(workspace => <option key={workspace.id} value={workspace.id}>{workspace.name || workspace.id}</option>)}
         </select>
@@ -139,8 +140,8 @@ export const AssetBridgeTab: React.FC = () => {
                     {profiles.map(profile => (
                       <button key={profile.id} type="button" aria-pressed={selectedProfiles.has(profile.id)}
                         onClick={() => toggle(profile.id, selectedProfiles, setSelectedProfiles)}
-                        className="flex min-h-14 w-full items-center gap-3 px-2 py-2 text-left hover:bg-surf focus-visible:outline-2 focus-visible:outline-[var(--center-accent)]">
-                        <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${selectedProfiles.has(profile.id) ? 'border-[var(--center-accent)] bg-[var(--center-accent)] text-white' : 'border-line'}`}>
+                        className="flex min-h-14 w-full items-center gap-3 px-2 py-2 text-left hover:bg-surf focus-visible:outline-2 focus-visible:outline-primary">
+                        <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${selectedProfiles.has(profile.id) ? 'border-primary bg-primary text-[var(--primary-ink)]' : 'border-line'}`}>
                           {selectedProfiles.has(profile.id) && <Check className="h-3 w-3" />}
                         </span>
                         <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{profile.alias || profile.host}</span><span className="block truncate font-mono text-xs text-ink-3">{profile.username}@{profile.host}</span></span>
@@ -158,8 +159,8 @@ export const AssetBridgeTab: React.FC = () => {
                     {runbooks.map(runbook => (
                       <button key={runbook.id} type="button" aria-pressed={selectedRunbooks.has(runbook.id)}
                         onClick={() => toggle(runbook.id, selectedRunbooks, setSelectedRunbooks)}
-                        className="flex min-h-14 w-full items-center gap-3 px-2 py-2 text-left hover:bg-surf focus-visible:outline-2 focus-visible:outline-[var(--center-accent)]">
-                        <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${selectedRunbooks.has(runbook.id) ? 'border-[var(--center-accent)] bg-[var(--center-accent)] text-white' : 'border-line'}`}>
+                        className="flex min-h-14 w-full items-center gap-3 px-2 py-2 text-left hover:bg-surf focus-visible:outline-2 focus-visible:outline-primary">
+                        <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${selectedRunbooks.has(runbook.id) ? 'border-primary bg-primary text-[var(--primary-ink)]' : 'border-line'}`}>
                           {selectedRunbooks.has(runbook.id) && <Check className="h-3 w-3" />}
                         </span>
                         <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{runbook.title || runbook.name}</span><span className="block text-xs text-ink-3">{runbook.riskLevel || 'LOW'}</span></span>
@@ -175,7 +176,7 @@ export const AssetBridgeTab: React.FC = () => {
 
       <div className="flex justify-end border-t border-line py-5">
         <button type="button" onClick={handleImport} disabled={importing || selectedProfiles.size + selectedRunbooks.size === 0}
-          className="min-h-9 rounded-md bg-[var(--center-accent)] px-4 text-sm font-medium text-[var(--center-accent-ink)] hover:opacity-90 disabled:opacity-50">
+          className="min-h-9 rounded-md bg-primary px-4 text-sm font-medium text-[var(--primary-ink)] hover:opacity-90 disabled:opacity-50">
           {importing ? t('common.loading', 'Importing…') : t('workspaceCenter.importSelected', 'Import selected')} ({selectedProfiles.size + selectedRunbooks.size})
         </button>
       </div>

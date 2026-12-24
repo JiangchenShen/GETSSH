@@ -5,6 +5,7 @@ import { useAppStore } from '../../store/appStore';
 import { useAiStore } from '../../store/aiStore';
 import { AiBridge } from '../../services/aiBridge';
 import { cleanModelId, defaultModelFor, formatModelDisplayName, isConversationalModel, isUsableEndpoint } from '../../utils/aiModelUtils';
+import { SettingsToggle, settingButtonClass, settingFieldClass } from '../settings/SettingsControls';
 import { McpTab } from './McpTab';
 
 export type AiConfigurationTab = 'providers' | 'models' | 'search' | 'mcp';
@@ -17,10 +18,10 @@ const endpointPlaceholders: Record<string, string> = {
   qwen: 'https://dashscope.aliyuncs.com',
 };
 
-const inputClass = 'w-full min-w-0 rounded-md border border-line bg-panel px-3 py-2 text-sm text-ink outline-none focus:border-primary';
+const inputClass = settingFieldClass;
 const labelClass = 'mb-1.5 block text-sm font-medium text-ink';
 const helpClass = 'mt-1.5 text-xs leading-relaxed text-ink-3';
-const actionClass = 'inline-flex min-h-9 items-center justify-center gap-2 rounded-md border border-line bg-panel px-3 text-sm text-ink hover:bg-surf-2 focus-visible:outline-2 focus-visible:outline-primary';
+const actionClass = settingButtonClass;
 
 export const AiConfigurationSection: React.FC<{ tab: AiConfigurationTab }> = ({ tab }) => {
   const { t, i18n } = useTranslation();
@@ -135,10 +136,10 @@ export const AiConfigurationSection: React.FC<{ tab: AiConfigurationTab }> = ({ 
             <p className="mt-1 text-sm text-ink-2">{copy('选择供应商并管理连接凭据。', 'Choose a provider and manage its credentials.')}</p>
           </div>
           <section className="border-t border-line pt-5">
-            <label className="flex items-center justify-between gap-4 text-sm text-ink">
+            <div className="flex items-center justify-between gap-4 text-sm text-ink">
               <span><span className="block font-medium">{copy('启用 AI', 'Enable AI')}</span><span className="mt-1 block text-xs text-ink-3">{copy('关闭后，对话入口会保留，但无法发送请求。', 'The chat remains available, but cannot send requests while AI is off.')}</span></span>
-              <input type="checkbox" checked={!!appConfig.aiEnabled} onChange={event => updateConfig('aiEnabled', event.target.checked)} className="h-4 w-4 accent-primary" />
-            </label>
+              <SettingsToggle checked={!!appConfig.aiEnabled} onChange={checked => { updateConfig('aiEnabled', checked); updateAiConfig('aiEnabled', checked); }} label={copy('启用 AI', 'Enable AI')} />
+            </div>
           </section>
           <section className="center-columns grid gap-5 border-t border-line pt-5 md:grid-cols-2">
             <div>
@@ -194,7 +195,7 @@ export const AiConfigurationSection: React.FC<{ tab: AiConfigurationTab }> = ({ 
       {tab === 'search' && (
         <>
           <div><h2 className="text-xl font-semibold">{copy('网页搜索', 'Web search')}</h2><p className="mt-1 text-sm text-ink-2">{copy('配置 AI 获取最新信息的方式。', 'Choose how AI can find up-to-date information.')}</p></div>
-          <section className="border-t border-line pt-5"><label className="flex items-center justify-between gap-4 text-sm"><span>{copy('启用网页搜索', 'Enable web search')}</span><input type="checkbox" checked={!!appConfig.aiSearchEnabled} onChange={event => updateConfig('aiSearchEnabled', event.target.checked)} className="h-4 w-4 accent-primary" /></label></section>
+          <section className="border-t border-line pt-5"><div className="flex items-center justify-between gap-4 text-sm"><span>{copy('启用网页搜索', 'Enable web search')}</span><SettingsToggle checked={!!appConfig.aiSearchEnabled} onChange={checked => { updateConfig('aiSearchEnabled', checked); updateAiConfig('aiSearchEnabled', checked); }} label={copy('启用网页搜索', 'Enable web search')} /></div></section>
           <div className={appConfig.aiSearchEnabled ? 'space-y-5' : 'pointer-events-none space-y-5 opacity-50'}>
             <section className="border-t border-line pt-5"><label className={labelClass} htmlFor="ai-search-provider">{copy('搜索服务', 'Search provider')}</label><select id="ai-search-provider" className={inputClass} value={appConfig.aiSearchProvider || 'hybrid'} onChange={event => updateConfig('aiSearchProvider', event.target.value as any)} disabled={!appConfig.aiSearchEnabled}><option value="hybrid">{copy('混合自动切换', 'Hybrid (automatic fallback)')}</option><option value="google">Google Custom Search</option><option value="searxng">SearXNG</option><option value="duckduckgo">DuckDuckGo</option><option value="bing">Bing</option></select></section>
             {appConfig.aiSearchProvider === 'google' && <section className="center-columns grid gap-5 border-t border-line pt-5 md:grid-cols-2"><div><label className={labelClass} htmlFor="ai-google-key">Google API Key</label><input id="ai-google-key" type="password" className={`${inputClass} font-mono`} value={appConfig.aiSearchGoogleApiKey || ''} onChange={event => updateConfig('aiSearchGoogleApiKey', event.target.value)} disabled={!appConfig.aiSearchEnabled} /></div><div><label className={labelClass} htmlFor="ai-google-cx">Search Engine ID</label><input id="ai-google-cx" className={`${inputClass} font-mono`} value={appConfig.aiSearchGoogleCx || ''} onChange={event => updateConfig('aiSearchGoogleCx', event.target.value)} disabled={!appConfig.aiSearchEnabled} /></div></section>}

@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Download, PackagePlus, Settings2, Trash2, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { usePluginStore } from '../store/pluginStore';
-import { settingButtonClass, settingFieldClass } from './settings/SettingsControls';
+import { settingButtonClass, settingFieldClass, SettingsToggle } from './settings/SettingsControls';
 
 type PendingInstall = { manifest: any; tempDir: string; sourceDir: string };
 const buttonClass = settingButtonClass;
@@ -121,7 +121,7 @@ export const PluginSettings: React.FC = () => {
       </div>
     </section>
 
-    {pendingInstall && <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-scrim p-4" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) void cancelInstall(); }}><div role="dialog" aria-modal="true" aria-label={t('plugins.permissionReview', 'Permission review')} className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl border border-line bg-surf p-6 text-ink shadow-2xl"><div className="flex items-start justify-between gap-3"><div><h2 className="text-lg font-semibold">{t('plugins.permissionReview', 'Permission review')}</h2><p className="mt-1 text-sm text-ink-2">{pendingInstall.manifest.getssh?.name || pendingInstall.manifest.displayName || pendingInstall.manifest.name} · v{pendingInstall.manifest.version}</p></div><button type="button" onClick={() => void cancelInstall()} disabled={loading} aria-label={zh ? '取消安装' : 'Cancel installation'} className="rounded-md p-1.5 text-ink-3 hover:bg-surf-2 disabled:opacity-50"><X size={17} /></button></div><p className="mt-4 text-xs leading-relaxed text-ink-2">{zh ? '请检查该插件请求的能力。安装后是否实际运行，还取决于设置中的插件权限模式。' : 'Review requested capabilities. Whether backend code runs also depends on the plugin permission mode in Settings.'}</p><div className="mt-4 border-y border-line">{capabilities.length ? capabilities.map(capability => <div key={capability} className="border-b border-line-soft py-2.5 last:border-b-0"><code className="font-mono text-xs text-ink">{capability}</code><p className="mt-1 text-xs text-ink-3">{riskText[capability] || (zh ? '未识别的能力，请确认来源。' : 'Unrecognized capability; verify the source.')}</p></div>) : <p className="py-3 text-xs text-ink-3">{t('plugins.caps.none', 'No special capabilities requested.')}</p>}</div>{error && <p role="alert" className="mt-4 border-l-2 border-down bg-down/10 px-3 py-2 text-sm text-down">{error}</p>}<div className="mt-5 flex justify-end gap-2"><button type="button" onClick={() => void cancelInstall()} disabled={loading} className={buttonClass}>{t('common.cancel')}</button><button type="button" onClick={() => void confirmInstall()} disabled={loading} className="min-h-9 rounded-md bg-primary px-3 text-sm font-medium text-bg hover:opacity-90 disabled:opacity-50">{loading ? t('common.loading') : t('plugins.confirmInstall', 'Accept & install')}</button></div></div></div>}
+    {pendingInstall && <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-scrim p-4" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) void cancelInstall(); }}><div role="dialog" aria-modal="true" aria-label={t('plugins.permissionReview', 'Permission review')} className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl border border-line bg-surf p-6 text-ink shadow-2xl"><div className="flex items-start justify-between gap-3"><div><h2 className="text-lg font-semibold">{t('plugins.permissionReview', 'Permission review')}</h2><p className="mt-1 text-sm text-ink-2">{pendingInstall.manifest.getssh?.name || pendingInstall.manifest.displayName || pendingInstall.manifest.name} · v{pendingInstall.manifest.version}</p></div><button type="button" onClick={() => void cancelInstall()} disabled={loading} aria-label={zh ? '取消安装' : 'Cancel installation'} className="rounded-md p-1.5 text-ink-3 hover:bg-surf-2 disabled:opacity-50"><X size={17} /></button></div><p className="mt-4 text-xs leading-relaxed text-ink-2">{zh ? '请检查该插件请求的能力。安装后是否实际运行，还取决于设置中的插件权限模式。' : 'Review requested capabilities. Whether backend code runs also depends on the plugin permission mode in Settings.'}</p><div className="mt-4 border-y border-line">{capabilities.length ? capabilities.map(capability => <div key={capability} className="border-b border-line-soft py-2.5 last:border-b-0"><code className="font-mono text-xs text-ink">{capability}</code><p className="mt-1 text-xs text-ink-3">{riskText[capability] || (zh ? '未识别的能力，请确认来源。' : 'Unrecognized capability; verify the source.')}</p></div>) : <p className="py-3 text-xs text-ink-3">{t('plugins.caps.none', 'No special capabilities requested.')}</p>}</div>{error && <p role="alert" className="mt-4 border-l-2 border-down bg-down/10 px-3 py-2 text-sm text-down">{error}</p>}<div className="mt-5 flex justify-end gap-2"><button type="button" onClick={() => void cancelInstall()} disabled={loading} className={buttonClass}>{t('common.cancel')}</button><button type="button" onClick={() => void confirmInstall()} disabled={loading} className="min-h-9 rounded-md bg-primary px-3 text-sm font-medium text-[var(--primary-ink)] hover:opacity-90 disabled:opacity-50">{loading ? t('common.loading') : t('plugins.confirmInstall', 'Accept & install')}</button></div></div></div>}
   </div>;
 };
 
@@ -212,13 +212,26 @@ const PluginConfigPanel: React.FC<{ pluginId: string }> = ({ pluginId }) => {
     <button type="button" onClick={() => setOpen(!open)} disabled={saving} aria-expanded={open} className={buttonClass}><Settings2 size={13} aria-hidden="true" />{zh ? '配置插件' : 'Configure plugin'}</button>
     {open && <div className="ui-section-enter mt-3 max-w-xl space-y-3">
       {schema.map(field => <div key={field.id} className="text-xs text-ink-2">
-        <label className="block">
-          <span className="font-medium">{field.label}</span>
-          {field.description && <span className="mt-0.5 block text-ink-3">{field.description}</span>}
-          {field.type === 'boolean'
-            ? <input type="checkbox" disabled={saving || configLoading} checked={!!formData[field.id]} onChange={event => setFormData({ ...formData, [field.id]: event.target.checked })} className="mt-2 block h-4 w-4 accent-primary" />
-            : <input type={field.type === 'password' ? 'password' : field.type === 'number' ? 'number' : 'text'} disabled={saving || configLoading} value={formData[field.id] ?? ''} placeholder={field.type === 'password' && savedPasswords.includes(field.id) && !clearedPasswords.includes(field.id) ? (zh ? '已保存，留空不修改' : 'Saved. Leave empty to keep it') : undefined} onChange={event => setFormData({ ...formData, [field.id]: field.type === 'number' ? Number(event.target.value) : event.target.value })} className={`mt-1.5 block ${settingFieldClass}`} />}
-        </label>
+        {field.type === 'boolean' ? (
+          <div className="flex items-start justify-between gap-4 py-1">
+            <div className="min-w-0">
+              <div className="font-medium">{field.label}</div>
+              {field.description && <span className="mt-0.5 block text-ink-3">{field.description}</span>}
+            </div>
+            <SettingsToggle
+              checked={!!formData[field.id]}
+              onChange={checked => setFormData({ ...formData, [field.id]: checked })}
+              label={field.label}
+              disabled={saving || configLoading}
+            />
+          </div>
+        ) : (
+          <label className="block">
+            <span className="font-medium">{field.label}</span>
+            {field.description && <span className="mt-0.5 block text-ink-3">{field.description}</span>}
+            <input type={field.type === 'password' ? 'password' : field.type === 'number' ? 'number' : 'text'} disabled={saving || configLoading} value={formData[field.id] ?? ''} placeholder={field.type === 'password' && savedPasswords.includes(field.id) && !clearedPasswords.includes(field.id) ? (zh ? '已保存，留空不修改' : 'Saved. Leave empty to keep it') : undefined} onChange={event => setFormData({ ...formData, [field.id]: field.type === 'number' ? Number(event.target.value) : event.target.value })} className={`mt-1.5 block ${settingFieldClass}`} />
+          </label>
+        )}
         {field.type === 'password' && savedPasswords.includes(field.id) && <div className="mt-1.5 flex flex-wrap items-center gap-2">
           {clearedPasswords.includes(field.id) ? <>
             <span role="status" className="text-ink-3">{formData[field.id] ? (zh ? '保存后替换已保存的值' : 'Will replace on save') : (zh ? '保存后清除' : 'Will clear on save')}</span>

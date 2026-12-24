@@ -171,7 +171,7 @@ export function ConnectionPrivateKey({ session, savedSession, disabled, autosave
       </select>
     </label>
     {session.isQuickConnect && <p className="text-xs text-ink-3">{copy('先保存连接后使用已保存私钥。快速连接可以使用磁盘上的私钥文件。', 'Save this connection before using a saved key. Quick connections can use a key file on disk.')}</p>}
-    {!keys.length && !listError && <p className="text-xs text-ink-3">{copy('当前工作区没有保存的私钥。可在设置 → SSH 中导入或生成。', 'No saved keys in this workspace. Import or generate one in Settings → SSH.')}</p>}
+    {!keys.length && !listError && <p className="text-xs text-ink-3">{copy('当前工作区没有保存的私钥。可在设置 → 连接与传输 中导入或生成。', 'No saved keys in this workspace. Import or generate one in Settings → Connections & Transfer.')}</p>}
     {listError && <div className="flex flex-wrap items-center gap-2 text-xs"><p role="alert" className="text-down">{listError}</p><button type="button" disabled={!allowed} className={buttonClass} onClick={() => void loadKeys()}>{copy('重试', 'Retry')}</button></div>}
     {!usesStored && children}
     {fileSaved && !usesStored && <div className="space-y-2 border-t border-line-soft pt-3 text-xs text-ink-2">

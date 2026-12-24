@@ -13,7 +13,14 @@
       "statusConnected": "已连接",
       "statusDisconnected": "已断开",
       "detachedMissing": "此窗口未绑定标签。",
-      "detachedClosed": "标签已关闭。"
+      "detachedClosed": "标签已关闭。",
+      "tearOffFailed": "无法在新窗口中打开窗格",
+      "tearInFailed": "无法将窗格移回主窗口",
+      "reconnectFailed": "重新连接失败",
+      "splitMaxPanes": "单个标签页最多支持 4 个窗格",
+      "splitDirectionNotAllowed": "此窗格无法按该方向分屏",
+      "layoutEngineUnavailable": "分屏布局引擎不可用",
+      "splitFailed": "分屏失败：{{reason}}"
     },
     "settings": {
       "title": "偏好设置",
@@ -76,10 +83,11 @@
       "auditExport": "导出",
       "auditExportSuccess": "连接记录已导出。",
       "auditExportFailed": "连接记录导出失败。",
+      "auditOpenFolder": "打开录屏目录",
       "profileManagement": "配置文件管理",
       "exportProfilesDesc": "将连接配置与私钥路径导出为 JSON 文件。启用主密码时，密码与私钥路径使用 AES-256 加密。",
       "exportHint": "导出需要先设置主密码，以使用 AES-256 加密密码与私钥路径；主机名和用户名以明文保存。",
-      "exportNeedPwd": "导出需要先在「安全与隐私」中设置主密码。",
+      "exportNeedPwd": "导出需要先在「海洋守护中心」中设置主密码。",
       "exportSuccess": "已导出 {{count}} 个连接配置。",
       "exportFailed": "导出失败：{{reason}}",
       "exportTooltipDisabled": "请先设置主密码后再导出",
@@ -183,10 +191,12 @@
       "workspaceVaultLockDesc": "为当前工作区单独设置解锁密码。",
       "hardwareUnlockDesc": "使用系统生物识别解锁当前工作区",
       "privacyModeDesc": "GETSSH 窗口失去焦点时自动模糊画面。",
+      "autoLockTitle": "空闲自动锁定",
       "autoLockTimeout": "空闲自动锁定",
       "autoLockTimeoutDesc": "无操作达到指定时间后自动锁定。",
       "autoLockOff": "关闭",
       "minutes": "分钟",
+      "hour": "小时",
       "globalInitScript": "全局初始化脚本",
       "globalInitScriptPlaceholder": "例如: neofetch && tmux attach",
       "globalInitScriptDesc": "建立 SSH 连接后按顺序执行的命令。",
@@ -222,6 +232,7 @@
       "pressEnterReconnect": "重新连接",
       "pressEscMenu": "关闭窗格",
       "fontFamily": "终端字体",
+      "fontFamilyDesc": "终端使用的字体族（例如 Fira Code、monospace）",
       "fontSize": "字体大小 (px)",
       "lineHeight": "行高",
       "cursorStyle": "光标样式",
@@ -229,6 +240,7 @@
       "underline": "下划线",
       "bar": "竖线",
       "scrollback": "回滚行数",
+      "scrollbackDesc": "终端在内存中保留的历史输出行数",
       "scrollbackNote": "修改回滚行数对新打开的终端生效。",
       "copyOnSelect": "选中即复制",
       "copyOnSelectDesc": "选中终端文本后自动复制到剪贴板",
@@ -312,6 +324,11 @@
       "connect": "连接",
       "save": "保存",
       "cancel": "取消",
+      "close": "关闭",
+      "loading": "正在加载…",
+      "refresh": "刷新",
+      "you": "您",
+      "thinking": "正在思考…",
       "selectFile": "选择文件",
       "confirmDelete": "确定要删除该连接记录吗？此操作无法撤销。"
     },
@@ -329,6 +346,9 @@
       "quickConnectHint": "按回车连接此地址…",
       "readyToConnect": "准备连接",
       "openCommandCenter": "按 <1>Ctrl+K</1> 或 <3>Option+Space</3> 打开指令中心",
+      "lockProfile": "锁定当前工作区",
+      "lockProfileDisabledTip": "请先设置密码",
+      "selectHost": "选择主机",
       "greeting": {
         "midnight": [
           "夜已深，早点休息。",
@@ -668,7 +688,15 @@
       "select": "选择",
       "escToClose": "按 ESC 关闭",
       "noParameters": "该插件没有可配置的参数。",
-      "saveReload": "保存并重新加载"
+      "saveReload": "保存并重新加载",
+      "actions": "操作",
+      "highRisk": "高风险",
+      "noActiveTerminal": "未找到活动的终端面板，无法填入命令",
+      "noResults": "未找到与「{{query}}」匹配的结果",
+      "pressEnter": "按",
+      "profileDeleted": "已删除主机配置",
+      "runbookFilled": "命令已填入终端缓冲，请核对后按回车执行",
+      "toCreateProfile": "以此名称新建主机配置。"
     },
     "aiSettings": {
       "title": "AI 中心",
@@ -760,7 +788,9 @@
       "personaDescPlaceholder": "例如：擅长优化 PostgreSQL 慢查询",
       "personaSystemPrompt": "系统提示词",
       "personaSystemPromptPlaceholder": "你是一名资深的数据库架构师...",
-      "savePersona": "保存"
+      "savePersona": "保存",
+      "addMcpServer": "添加 MCP 服务",
+      "newMcpServer": "新建 MCP 服务"
     },
     "workspaceCenter": {
       "activeWorkspaces": "工作区列表",
@@ -844,7 +874,12 @@
       "preventDataExport": "禁止导出连接配置",
       "preventDataExportDesc": "禁止从此工作区导出 JSON 连接配置。",
       "comingSoon": "计划中",
-      "underDevelopment": "该功能正在开发中。"
+      "underDevelopment": "该功能正在开发中。",
+      "switchFailed": "无法切换工作区，请重试。",
+      "setMainFailed": "无法更改主工作区，请重试。",
+      "deleteFailed": "无法删除该工作区，请重试。",
+      "noWorkspaces": "暂无工作区。",
+      "noOtherWorkspaces": "请先创建其他工作区，再迁移资产。"
     },
     "ai": {
       "inputPlaceholder": "输入问题（按回车发送）",
@@ -852,10 +887,13 @@
       "codeInjected": "命令已填入终端，请核对后按回车执行",
       "waitingInstruction": "等待输入",
       "awaitingApproval": "等待您的执行授权",
+      "highRiskWarning": "高风险命令确认",
+      "lockedBtn": "安全倒计时",
       "approveBtn": "允许执行",
       "rejectBtn": "拒绝",
       "approvedText": "已授权，正在执行…",
-      "rejectedText": "已取消该操作"
+      "rejectedText": "已取消该操作",
+      "retry": "重试"
     },
     "pluginCenter": {
       "title": "插件中心",
@@ -1045,7 +1083,8 @@
     "tabs": {
       "home": "主页",
       "split": "分屏",
-      "close": "关闭标签"
+      "close": "关闭标签",
+      "tearOffFailed": "无法在新窗口中打开标签页"
     }
   }
 }

@@ -43,88 +43,88 @@ interface ModelItem {
 
 const BASELINE_PRESETS: Record<string, ModelItem[]> = {
   gemini: [
-    { id: 'gemini-3.7-flash', name: 'Gemini 3.7 Flash', badge: 'Interactions', desc: '多模态深度思考旗舰' },
-    { id: 'gemini-2.5-pro', name: 'Gemini 2.5 Pro', badge: 'Long Context', desc: '超长上下文深度分析' },
-    { id: 'gemini-2.5-flash', name: 'Gemini 2.5 Flash', badge: 'Fast', desc: '高性价比快速响应' },
-    { id: 'gemini-3.5-flash', name: 'Gemini 3.5 Flash', badge: 'Next-Gen', desc: '新一代多模态生成' },
-    { id: 'gemini-3.1-flash-lite', name: 'Gemini 3.1 Flash-Lite', badge: 'Lite', desc: '轻量低延迟' },
+    { id: 'gemini-3.7-flash', name: 'Gemini 3.7 Flash', badge: 'Interactions' },
+    { id: 'gemini-2.5-pro', name: 'Gemini 2.5 Pro', badge: 'Long Context' },
+    { id: 'gemini-2.5-flash', name: 'Gemini 2.5 Flash', badge: 'Fast' },
+    { id: 'gemini-3.5-flash', name: 'Gemini 3.5 Flash', badge: 'Multimodal' },
+    { id: 'gemini-3.1-flash-lite', name: 'Gemini 3.1 Flash-Lite', badge: 'Lite' },
   ],
   openai: [
-    { id: 'gpt-5.6-terra', name: 'GPT-5.6 Terra', badge: 'Balanced', desc: '新一代均衡推理旗舰' },
-    { id: 'gpt-5.6-sol', name: 'GPT-5.6 Sol', badge: 'Flagship', desc: '通用推理模型' },
-    { id: 'gpt-5.6-luna', name: 'GPT-5.6 Luna', badge: 'Fast', desc: '推理模型' },
-    { id: 'gpt-4o', name: 'GPT-4o', badge: 'Omni', desc: '多模态模型' },
-    { id: 'gpt-4o-mini', name: 'GPT-4o Mini', badge: 'Mini', desc: '轻量多模态模型' },
-    { id: 'o3-mini', name: 'o3-mini', badge: 'Reasoning', desc: '代码与数理强化推理' },
+    { id: 'gpt-5.6-terra', name: 'GPT-5.6 Terra', badge: 'Balanced' },
+    { id: 'gpt-5.6-sol', name: 'GPT-5.6 Sol', badge: 'Reasoning' },
+    { id: 'gpt-5.6-luna', name: 'GPT-5.6 Luna', badge: 'Fast' },
+    { id: 'gpt-4o', name: 'GPT-4o', badge: 'Omni' },
+    { id: 'gpt-4o-mini', name: 'GPT-4o Mini', badge: 'Mini' },
+    { id: 'o3-mini', name: 'o3-mini', badge: 'Reasoning' },
   ],
   claude: [
-    { id: 'claude-sonnet-5', name: 'Claude Sonnet 5', badge: 'Adaptive', desc: '自适应思考与代码旗舰' },
-    { id: 'claude-opus-5', name: 'Claude Opus 5', badge: 'Deep', desc: '极限复杂推理与架构' },
-    { id: 'claude-haiku-4-5', name: 'Claude Haiku 4.5', badge: 'Speed', desc: '轻量模型' },
-    { id: 'claude-3-5-sonnet-20241022', name: 'Claude 3.5 Sonnet', badge: 'Classic', desc: '经典代码与运维分析' },
+    { id: 'claude-sonnet-5', name: 'Claude Sonnet 5', badge: 'Adaptive' },
+    { id: 'claude-opus-5', name: 'Claude Opus 5', badge: 'Deep' },
+    { id: 'claude-haiku-4-5', name: 'Claude Haiku 4.5', badge: 'Fast' },
+    { id: 'claude-3-5-sonnet-20241022', name: 'Claude 3.5 Sonnet', badge: 'Classic' },
   ],
   ollama: [
-    { id: 'qwen2.5-coder', name: 'Qwen 2.5 Coder', badge: 'Code', desc: '本地运维代码专家' },
-    { id: 'llama3.3:70b', name: 'Llama 3.3 (70B)', badge: 'Reasoning', desc: '本地通用模型' },
-    { id: 'deepseek-r1:14b', name: 'DeepSeek-R1 (14B)', badge: 'CoT', desc: '本地深度推理' },
-    { id: 'mistral:latest', name: 'Mistral', badge: 'Local', desc: '轻量快速模型' },
+    { id: 'qwen2.5-coder', name: 'Qwen 2.5 Coder', badge: 'Code' },
+    { id: 'llama3.3:70b', name: 'Llama 3.3 (70B)', badge: 'Reasoning' },
+    { id: 'deepseek-r1:14b', name: 'DeepSeek-R1 (14B)', badge: 'CoT' },
+    { id: 'mistral:latest', name: 'Mistral', badge: 'Local' },
   ],
   custom: [
-    { id: 'deepseek-r1', name: 'DeepSeek-R1', badge: 'Reasoning', desc: '开源深度推理强化模型' },
-    { id: 'deepseek-v3', name: 'DeepSeek-V3', badge: 'General', desc: '通用全能大模型' },
+    { id: 'deepseek-r1', name: 'DeepSeek-R1', badge: 'Reasoning' },
+    { id: 'deepseek-v3', name: 'DeepSeek-V3', badge: 'General' },
   ],
   deepseek: [
-    { id: 'deepseek-v4-pro', name: 'DeepSeek-V4 Pro', badge: 'Pro', desc: '单模型混合推理，最新旗舰' },
-    { id: 'deepseek-v4-flash', name: 'DeepSeek-V4 Flash', badge: 'Flash', desc: '通用模型' },
+    { id: 'deepseek-v4-pro', name: 'DeepSeek-V4 Pro', badge: 'Pro' },
+    { id: 'deepseek-v4-flash', name: 'DeepSeek-V4 Flash', badge: 'Flash' },
   ],
   zhipu: [
-    { id: 'glm-5.3', name: 'GLM-5.3', badge: 'V5', desc: '百万上下文，强制深度推理' },
-    { id: 'glm-5.2', name: 'GLM-5.2', badge: 'V5', desc: '多模态新一代模型' },
-    { id: 'glm-4.7', name: 'GLM-4.7', badge: 'Fast', desc: '代码生成与排障' },
+    { id: 'glm-5.3', name: 'GLM-5.3', badge: 'V5' },
+    { id: 'glm-5.2', name: 'GLM-5.2', badge: 'V5' },
+    { id: 'glm-4.7', name: 'GLM-4.7', badge: 'Fast' },
   ],
   kimi: [
-    { id: 'kimi-k3', name: 'Kimi K3', badge: 'K3', desc: '默认 128K 上下文始终推理' },
-    { id: 'kimi-k2.7-code', name: 'Kimi K2.7 Code', badge: 'Code', desc: '专业运维与代码调试引擎' },
-    { id: 'kimi-k2.6', name: 'Kimi K2.6', badge: 'Classic', desc: '经典全栈多模态' },
+    { id: 'kimi-k3', name: 'Kimi K3', badge: 'K3' },
+    { id: 'kimi-k2.7-code', name: 'Kimi K2.7 Code', badge: 'Code' },
+    { id: 'kimi-k2.6', name: 'Kimi K2.6', badge: 'Classic' },
   ],
   minimax: [
-    { id: 'MiniMax-M3', name: 'MiniMax M3', badge: 'M3', desc: 'MiniMax 当前旗舰' },
-    { id: 'MiniMax-M3.1-Flash', name: 'MiniMax M3.1 Flash', badge: 'Fast', desc: '快速版，思考不能关闭' },
+    { id: 'MiniMax-M3', name: 'MiniMax M3', badge: 'M3' },
+    { id: 'MiniMax-M3.1-Flash', name: 'MiniMax M3.1 Flash', badge: 'Fast' },
   ],
   qwen: [
-    { id: 'qwen3.8-max', name: 'Qwen3.8 Max', badge: 'Max', desc: '千问当前旗舰' },
-    { id: 'qwen3.7-plus', name: 'Qwen3.7 Plus', badge: 'Plus', desc: '效果与成本均衡' },
-    { id: 'qwen3.8-flash', name: 'Qwen3.8 Flash', badge: 'Fast', desc: '快速、低成本' },
+    { id: 'qwen3.8-max', name: 'Qwen3.8 Max', badge: 'Max' },
+    { id: 'qwen3.7-plus', name: 'Qwen3.7 Plus', badge: 'Plus' },
+    { id: 'qwen3.8-flash', name: 'Qwen3.8 Flash', badge: 'Fast' },
   ],
 };
 
-const PROVIDER_METADATA: Record<string, { label: string; badge: string; color: string }> = {
-  gemini: { label: 'Google Gemini', badge: 'Gemini API', color: 'text-sky-400 bg-sky-500/10 border-sky-500/30' },
-  openai: { label: 'OpenAI', badge: 'Responses API', color: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30' },
-  claude: { label: 'Anthropic Claude', badge: 'Messages API', color: 'text-amber-400 bg-amber-500/10 border-amber-500/30' },
-  ollama: { label: 'Ollama (本地)', badge: 'Local Engine', color: 'text-purple-400 bg-purple-500/10 border-purple-500/30' },
-  deepseek: { label: 'DeepSeek (深度求索)', badge: 'Reasoning API', color: 'text-blue-400 bg-blue-500/10 border-blue-500/30' },
-  zhipu: { label: 'Zhipu GLM (智谱清言)', badge: 'GLM API', color: 'text-indigo-400 bg-indigo-500/10 border-indigo-500/30' },
-  kimi: { label: 'Moonshot Kimi (月之暗面)', badge: 'Moonshot API', color: 'text-red-400 bg-red-500/10 border-red-500/30' },
-  minimax: { label: 'MiniMax', badge: 'MiniMax API', color: 'text-pink-400 bg-pink-500/10 border-pink-500/30' },
-  qwen: { label: 'Alibaba Qwen (通义千问)', badge: 'DashScope API', color: 'text-orange-400 bg-orange-500/10 border-orange-500/30' },
-  custom: { label: '自定义端点', badge: 'Custom', color: 'text-neutral-400 bg-neutral-500/10 border-neutral-500/30' },
+const PROVIDER_METADATA: Record<string, { zh: string; en: string }> = {
+  gemini: { zh: 'Google Gemini', en: 'Google Gemini' },
+  openai: { zh: 'OpenAI', en: 'OpenAI' },
+  claude: { zh: 'Anthropic Claude', en: 'Anthropic Claude' },
+  ollama: { zh: 'Ollama（本地）', en: 'Ollama (Local)' },
+  deepseek: { zh: 'DeepSeek（深度求索）', en: 'DeepSeek' },
+  zhipu: { zh: '智谱 GLM', en: 'Zhipu GLM' },
+  kimi: { zh: '月之暗面 Kimi', en: 'Moonshot Kimi' },
+  minimax: { zh: 'MiniMax', en: 'MiniMax' },
+  qwen: { zh: '阿里云通义千问 Qwen', en: 'Alibaba Qwen' },
+  custom: { zh: '自定义端点', en: 'Custom endpoint' },
 };
 
 const THINKING_LEVELS = [
-  { id: 'none', label: '关闭 (None)', icon: '⚡', desc: '0 思考 Token，即时回答', color: 'text-neutral-400' },
-  { id: 'low', label: '轻量 (Low)', icon: '🌱', desc: '快速引导思考，极低延迟', color: 'text-emerald-400' },
-  { id: 'medium', label: '均衡 (Medium)', icon: '⚖️', desc: '默认推荐，平衡耗时与质量', color: 'text-sky-400' },
-  { id: 'high', label: '深度 (High)', icon: '🧠', desc: '深入剖析，复杂排障推理', color: 'text-purple-400' },
-  { id: 'xhigh', label: '超级 (XHigh)', icon: '🚀', desc: '更深更广的推理分析', color: 'text-rose-400' },
-  { id: 'max', label: '极限 (Max)', icon: '🔥', desc: '最大推理预算，攻克疑难杂症', color: 'text-amber-400' },
+  { id: 'none', zh: '关闭', en: 'Off', zhDesc: '不开启额外推理过程', enDesc: 'Direct response without reasoning tokens' },
+  { id: 'low', zh: '轻量', en: 'Low', zhDesc: '简短思考，响应更快', enDesc: 'Brief reasoning for quicker replies' },
+  { id: 'medium', zh: '均衡', en: 'Medium', zhDesc: '默认设置，平衡速度与推理深度', enDesc: 'Default balance of speed and depth' },
+  { id: 'high', zh: '深度', en: 'High', zhDesc: '用于多步骤排障与日志分析', enDesc: 'Deeper analysis for multi-step troubleshooting' },
+  { id: 'xhigh', zh: '更深', en: 'Extra high', zhDesc: '延长推理预算，适合复杂诊断', enDesc: 'Extended reasoning budget for complex issues' },
+  { id: 'max', zh: '最大', en: 'Maximum', zhDesc: '使用模型允许的最大推理预算', enDesc: 'Maximum reasoning budget supported by the model' },
 ] as const;
 
 const AGENT_MODES = [
-  { id: 'readonly', label: '只读问答', icon: Shield, desc: '仅回答问题，不读取终端或执行命令' },
-  { id: 'assistant', label: '感知助手', icon: MessageSquare, desc: '自动感知终端报错与上下文，不执行命令' },
-  { id: 'agent_semi', label: '半托管 (审批)', icon: Sparkles, desc: '自主生成排障命令，需用户点击确认执行' },
-  { id: 'agent_full', label: '全托管 (Agent)', icon: Bot, desc: '全自动自主循环诊断与命令执行' },
+  { id: 'readonly', icon: Shield, zh: '只读问答', en: 'Read-only Q&A', zhDesc: '仅根据提问回答，不读取终端也不执行命令', enDesc: 'Answer questions only without reading or running commands' },
+  { id: 'assistant', icon: MessageSquare, zh: '感知助手', en: 'Context assistant', zhDesc: '可读取当前关联终端的输出，不执行命令', enDesc: 'Read output from the linked terminal without running commands' },
+  { id: 'agent_semi', icon: Sparkles, zh: '审批执行', en: 'Approval mode', zhDesc: '起草排障命令，每条命令需您确认后执行', enDesc: 'Propose commands and wait for your confirmation before running' },
+  { id: 'agent_full', icon: Bot, zh: '自动执行', en: 'Automatic mode', zhDesc: '自动读取终端并执行命令，无需逐条确认', enDesc: 'Run audited commands automatically without per-command prompts' },
 ] as const;
 
 export const InputArea: React.FC<{
@@ -159,6 +159,7 @@ export const InputArea: React.FC<{
   // Current active provider
   const currentProvider = (appConfig.aiProvider || aiConfig.aiProvider || 'gemini') as 'openai' | 'claude' | 'gemini' | 'ollama' | 'deepseek' | 'zhipu' | 'kimi' | 'minimax' | 'qwen' | 'custom';
   const providerMeta = PROVIDER_METADATA[currentProvider] || PROVIDER_METADATA.gemini;
+  const providerLabel = copy(providerMeta.zh, providerMeta.en);
 
   // Resolve current active model with clean ID
   const defaultModelForProvider = defaultModelFor(currentProvider);
@@ -321,7 +322,7 @@ export const InputArea: React.FC<{
               <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                 <Cpu size={13} className="shrink-0 text-primary" />
                 <span className="text-xs font-medium">
-                  {providerMeta.label}
+                  {providerLabel}
                 </span>
                 <span className="text-xs font-mono text-ink-3">
                   {dynamicApiModels.length > 0 ? dynamicApiModels.length : copy('默认模型', 'Default models')}
@@ -451,8 +452,8 @@ export const InputArea: React.FC<{
                   >
                     <div className="flex items-center gap-2.5">
                       <div className="flex flex-col">
-                        <span className="text-xs font-medium">{lvl.label}</span>
-                        <span className="text-[11px] leading-tight text-ink-2">{lvl.desc}</span>
+                        <span className="text-xs font-medium">{copy(lvl.zh, lvl.en)}</span>
+                        <span className="text-[11px] leading-tight text-ink-2">{copy(lvl.zhDesc, lvl.enDesc)}</span>
                       </div>
                     </div>
                     {isSelected && <Check size={14} className="shrink-0 text-primary" />}
@@ -493,8 +494,8 @@ export const InputArea: React.FC<{
                     <div className="flex items-center gap-2.5">
                       <IconComponent size={15} className={isSelected ? 'text-primary' : 'text-ink-3'} />
                       <div className="flex flex-col">
-                        <span className="font-bold text-xs">{m.label}</span>
-                        <span className="text-[11px] leading-tight text-ink-2">{m.desc}</span>
+                        <span className="font-semibold text-xs">{copy(m.zh, m.en)}</span>
+                        <span className="text-[11px] leading-tight text-ink-2">{copy(m.zhDesc, m.enDesc)}</span>
                       </div>
                     </div>
                     {isSelected && <Check size={14} className="shrink-0 text-primary" />}
@@ -525,7 +526,7 @@ export const InputArea: React.FC<{
           <div className="flex min-w-0 flex-wrap items-center gap-1.5">
             <button type="button" className="ai-composer-tool" aria-expanded={activeMenu === 'model'}
               onClick={() => setActiveMenu(activeMenu === 'model' ? null : 'model')}
-              title={copy('选择模型', 'Choose model') + ' · ' + providerMeta.label}>
+              title={copy('选择模型', 'Choose model') + ' · ' + providerLabel}>
               <Bot size={13} aria-hidden="true" />
               <span className="max-w-[130px] truncate">{formatModelDisplayName(currentModel)}</span>
               <ChevronDown size={11} aria-hidden="true" />
@@ -534,7 +535,7 @@ export const InputArea: React.FC<{
               onClick={() => setActiveMenu(activeMenu === 'thinking' ? null : 'thinking')}
               title={copy('思考深度', 'Reasoning effort')}>
               <Brain size={13} aria-hidden="true" />
-              <span>{currentThinkingInfo.label}</span>
+              <span>{copy(currentThinkingInfo.zh, currentThinkingInfo.en)}</span>
               <ChevronDown size={11} aria-hidden="true" />
             </button>
             <button type="button" className="ai-composer-tool" aria-pressed={isSearchOn} onClick={handleToggleSearch}>
@@ -544,7 +545,7 @@ export const InputArea: React.FC<{
               onClick={() => setActiveMenu(activeMenu === 'mode' ? null : 'mode')}
               title={copy('智能体权限模式', 'Agent permissions')}>
               <currentModeInfo.icon size={13} aria-hidden="true" />
-              <span>{currentModeInfo.label}</span>
+              <span>{copy(currentModeInfo.zh, currentModeInfo.en)}</span>
               <ChevronDown size={11} aria-hidden="true" />
             </button>
           </div>

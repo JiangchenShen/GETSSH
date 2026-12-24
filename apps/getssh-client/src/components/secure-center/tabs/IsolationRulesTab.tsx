@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useWorkspaceStore } from '../../../store/workspaceStore';
+import { SettingsToggle } from '../../settings/SettingsControls';
 
 const defaultRules = {
   disableSftp: false,
@@ -64,11 +65,12 @@ export const IsolationRulesTab: React.FC = () => {
               <h3 className="text-sm font-medium">{item.title}</h3>
               <p className="mt-1 text-xs leading-5 text-ink-2">{item.description}</p>
             </div>
-            <button type="button" role="switch" aria-checked={rules[item.key]} aria-label={item.title}
-              onClick={() => toggleRule(item.key)} disabled={!!savingKey}
-              className={`relative h-6 w-11 shrink-0 rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--center-accent)] disabled:opacity-50 ${rules[item.key] ? 'bg-[var(--center-accent)]' : 'bg-line'}`}>
-              <span className={`absolute left-1 top-1 h-4 w-4 rounded-full bg-white transition-transform ${rules[item.key] ? 'translate-x-5' : ''}`} />
-            </button>
+            <SettingsToggle
+              checked={rules[item.key]}
+              onChange={() => void toggleRule(item.key)}
+              label={item.title}
+              disabled={!!savingKey}
+            />
           </div>
         ))}
       </div>

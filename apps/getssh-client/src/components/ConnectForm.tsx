@@ -23,7 +23,7 @@ import { detectProtocol } from '../utils/protocolParser';
 import { TERMINAL_THEMES } from '../utils/themes';
 import { SavedSecretControl } from './SavedSecretControl';
 import type { SecretField } from '../types/store';
-import { settingButtonClass } from './settings/SettingsControls';
+import { SettingsToggle, settingButtonClass } from './settings/SettingsControls';
 import { useAppLockStore } from '../store/appLockStore';
 import { ConnectionPrivateKey } from './ConnectionPrivateKey';
 import './ConnectForm.css';
@@ -476,21 +476,17 @@ export const ConnectForm: React.FC<ConnectFormProps> = ({
                   <div><h3 className="flex items-center gap-2 text-[14px] font-semibold"><ShieldCheck className="h-4 w-4 text-primary" />{t('connection.networkSecurityTitle')}</h3><p className="mt-1 text-[11px] text-ink-3">{t('connection.networkSecurityDesc')}</p></div>
                   <button type="button" onClick={() => window.dispatchEvent(new CustomEvent('app:open-settings'))} className="grid h-8 w-8 place-items-center rounded-lg border border-line text-ink-3 transition-colors hover:bg-surf hover:text-ink" aria-label={t('connection.configureRoute')}><Settings2 className="h-3.5 w-3.5" /></button>
                 </div>
-                {isTelnet && <div className="mb-3 rounded-xl border border-warn/30 bg-warn/10 px-3 py-2 text-[10px] leading-relaxed text-warn">{t('connection.protocol.telnetHint')}</div>}
+                {isTelnet && <div className="mb-3 rounded-md border border-warn/30 bg-warn/10 px-3 py-2 text-xs leading-relaxed text-warn">{t('connection.protocol.telnetHint')}</div>}
                 <div className="flex flex-col divide-y divide-line-soft">
                   <div className="flex items-center justify-between gap-4 py-3 first:pt-0">
-                    <div className="min-w-0"><div className="text-[12px] font-semibold">{t('connection.keepAlive')}</div><div className="mt-0.5 text-[10px] text-ink-3">{t('connection.keepAliveDesc')}</div></div>
-                    <button type="button" role="switch" aria-label={t('connection.keepAlive')} aria-checked={localSession.useKeepAlive !== false} onClick={() => handleUpdate({ useKeepAlive: localSession.useKeepAlive === false })} className={`relative h-6 w-11 shrink-0 rounded-full border transition-colors ${localSession.useKeepAlive !== false ? 'border-ok/50 bg-ok' : 'border-line bg-surf-2'}`}>
-                      <span className={`absolute top-[3px] left-[3px] h-4 w-4 rounded-full bg-white shadow-sm motion-safe:transition-transform ${localSession.useKeepAlive !== false ? 'translate-x-5' : ''}`} />
-                    </button>
+                    <div className="min-w-0"><div className="text-xs font-semibold">{t('connection.keepAlive')}</div><div className="mt-0.5 text-xs text-ink-3">{t('connection.keepAliveDesc')}</div></div>
+                    <SettingsToggle checked={localSession.useKeepAlive !== false} onChange={checked => handleUpdate({ useKeepAlive: checked })} label={t('connection.keepAlive')} />
                   </div>
                   {isSsh && <div className="flex items-center justify-between gap-4 py-3">
-                    <div className="min-w-0"><div className="text-[12px] font-semibold">{t('connection.strictHostKey')}</div><div className="mt-0.5 text-[10px] text-ink-3">{t('connection.strictHostKeyDesc')}</div></div>
-                    <button type="button" role="switch" aria-label={t('connection.strictHostKey')} aria-checked={localSession.strictHostKeyChecking === true} onClick={() => handleUpdate({ strictHostKeyChecking: localSession.strictHostKeyChecking !== true })} className={`relative h-6 w-11 shrink-0 rounded-full border transition-colors ${localSession.strictHostKeyChecking === true ? 'border-ok/50 bg-ok' : 'border-line bg-surf-2'}`}>
-                      <span className={`absolute top-[3px] left-[3px] h-4 w-4 rounded-full bg-white shadow-sm motion-safe:transition-transform ${localSession.strictHostKeyChecking === true ? 'translate-x-5' : ''}`} />
-                    </button>
+                    <div className="min-w-0"><div className="text-xs font-semibold">{t('connection.strictHostKey')}</div><div className="mt-0.5 text-xs text-ink-3">{t('connection.strictHostKeyDesc')}</div></div>
+                    <SettingsToggle checked={localSession.strictHostKeyChecking === true} onChange={checked => handleUpdate({ strictHostKeyChecking: checked })} label={t('connection.strictHostKey')} />
                   </div>}
-                  <div className="flex items-center justify-between gap-4 py-3 last:pb-0"><div><div className="text-[12px] font-semibold">{t('connection.route')}</div><div className="mt-0.5 text-[10px] text-ink-3">{t('connection.routeDesc')}</div></div><span className="rounded-lg border border-line bg-surf px-2.5 py-1 font-mono text-[10px] text-ink-2">{routeLabel}</span></div>
+                  <div className="flex items-center justify-between gap-4 py-3 last:pb-0"><div><div className="text-xs font-semibold">{t('connection.route')}</div><div className="mt-0.5 text-xs text-ink-3">{t('connection.routeDesc')}</div></div><span className="rounded-md border border-line bg-surf px-2.5 py-1 font-mono text-xs text-ink-2">{routeLabel}</span></div>
                 </div>
               </section>
 

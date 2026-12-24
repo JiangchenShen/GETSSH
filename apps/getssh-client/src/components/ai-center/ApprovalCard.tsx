@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { X } from 'lucide-react';
+import { AlertTriangle, X } from 'lucide-react';
 import { useAiChatStore } from '../../store/aiChatStore';
 import { useAppLockStore } from '../../store/appLockStore';
 import { useWorkspaceStore } from '../../store/workspaceStore';
@@ -49,7 +49,7 @@ export const ApprovalCard: React.FC<{
     return (
       <div className="mt-3 text-xs font-medium flex items-center gap-1.5 text-ok">
         <div className="w-1.5 h-1.5 rounded-full bg-ok" />
-        {t('ai.approvedText', '已授权，代理正在执行...')}
+        {t('ai.approvedText', 'Approved, running command…')}
       </div>
     );
   }
@@ -62,7 +62,7 @@ export const ApprovalCard: React.FC<{
     return (
       <div className="mt-3 text-xs font-medium flex items-center gap-1.5 text-down">
         <X size={12} />
-        {t('ai.rejectedText', '操作已被取消')}
+        {t('ai.rejectedText', 'Action cancelled')}
       </div>
     );
   }
@@ -79,7 +79,8 @@ export const ApprovalCard: React.FC<{
         <div className={`text-xs font-semibold flex items-center gap-1.5 ${
           isHighRisk ? 'text-down' : 'text-warn'
         }`}>
-          ⚠️ {isHighRisk ? t('ai.highRiskWarning', '高风险命令确认') : t('ai.awaitingApproval', '等待您的执行授权')}
+          <AlertTriangle size={14} className="shrink-0" aria-hidden="true" />
+          {isHighRisk ? t('ai.highRiskWarning', 'High-risk command confirmation') : t('ai.awaitingApproval', 'Awaiting your approval')}
         </div>
         <code className="block px-2.5 py-2 rounded-md border border-line-soft bg-bg text-xs font-mono text-ink break-all">
           {command}
@@ -95,14 +96,14 @@ export const ApprovalCard: React.FC<{
             }`}
             onClick={() => decide(true)}
           >
-            {isLocked ? `${t('ai.lockedBtn', '风险锁定')} (${lockCountdown}s)` : t('ai.approveBtn', '允许执行')}
+            {isLocked ? `${t('ai.lockedBtn', 'Safety hold')} (${lockCountdown}s)` : t('ai.approveBtn', 'Allow')}
           </button>
           <button 
             type="button"
             className="flex-1 py-1.5 px-3 rounded-md border border-line bg-surf hover:bg-surf-2 text-ink-2 hover:text-ink text-xs font-medium transition-colors"
             onClick={() => decide(false)}
           >
-            {t('ai.rejectBtn', '拒绝')}
+            {t('ai.rejectBtn', 'Reject')}
           </button>
         </div>
       </div>

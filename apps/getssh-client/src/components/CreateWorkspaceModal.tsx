@@ -1,6 +1,7 @@
 import React, { useId, useState } from 'react';
 import { motion, AnimatePresence, useIsPresent, useReducedMotion } from 'framer-motion';
 import { useWorkspaceStore } from '../store/workspaceStore';
+import { SettingsToggle } from './settings/SettingsControls';
 import { useTranslation } from 'react-i18next';
 import { X, Layers3, Lock, Unlock, Loader2 } from 'lucide-react';
 
@@ -166,21 +167,12 @@ export const CreateWorkspaceModal: React.FC = () => {
                     </span>
                   </div>
                   
-                  {/* Native switch keeps its dimensions and keyboard behavior. */}
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-label={t('workspaceCenter.vaultEncryptionLabel')}
-                    aria-checked={encryption}
+                  <SettingsToggle
+                    checked={encryption}
+                    onChange={setEncryption}
+                    label={t('workspaceCenter.vaultEncryptionLabel')}
                     disabled={loading}
-                    className={`w-12 h-6 shrink-0 rounded-full p-1 cursor-pointer transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${encryption ? 'bg-warn' : 'bg-surf-2'}`}
-                    onClick={() => !loading && setEncryption(!encryption)}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={`block w-4 h-4 bg-white rounded-full shadow-md transition-transform motion-reduce:transition-none ${encryption ? 'translate-x-6' : ''}`}
-                    />
-                  </button>
+                  />
                 </div>
 
                 <p className="mt-3 text-xs text-ink-3 leading-relaxed">
