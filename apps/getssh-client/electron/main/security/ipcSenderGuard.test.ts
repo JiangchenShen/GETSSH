@@ -133,7 +133,7 @@ describe('the M-11 subframe guard', () => {
 describe('the app', () => {
   // index.ts cannot be loaded here; its text shows the guard is there, ahead of every handler.
   it('installs the guard in index.ts before anything registers on ipcMain', () => {
-    const source = fs.readFileSync(fileURLToPath(new URL('../index.ts', import.meta.url)), 'utf8');
+    const source = fs.readFileSync(fileURLToPath(new URL('../index.ts', import.meta.url)), 'utf8').replace(/\r\n/g, '\n');
     const install = source.indexOf('\ninstallIpcSenderGuard(ipcMain, { isPluginPage: isPluginRendererSender, pluginPageChannel: PLUGIN_RENDERER_ACTION_CHANNEL })\n');
     expect(install).toBeGreaterThan(0);
     expect(install).toBeLessThan(source.indexOf('app.whenReady()'));
