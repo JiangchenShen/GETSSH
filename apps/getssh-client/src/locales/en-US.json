@@ -596,6 +596,7 @@
     "about": {
       "title": "About GETSSH",
       "version": "Version {{version}}",
+      "codename": "Product codename",
       "previewProgram": "Preview Program",
       "author": "Author: RealmCloud Open Source Lab. BY RIESILING",
       "license": "License: Apache License 2.0",

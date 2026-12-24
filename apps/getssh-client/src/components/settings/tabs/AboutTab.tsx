@@ -15,7 +15,7 @@ export const AboutTab: React.FC = () => {
   const platform = env?.platform === 'darwin' ? 'macOS' : env?.platform === 'win32' ? 'Windows' : env?.platform || '—';
   const architecture = env?.arch === 'arm64' ? 'ARM64' : env?.arch === 'x64' ? 'x86_64' : env?.arch || '—';
   const languagePath = language?.startsWith('zh') ? 'zh' : 'en';
-  const releaseVersion = appVersion.split('.').slice(0, 2).join('.');
+  const releaseVersion = appVersion.split('-')[0];
   const releaseProgram = getsshRelease.program === 'preview' ? t('about.previewProgram') : getsshRelease.program;
 
   const checkForUpdates = async () => {
@@ -41,12 +41,13 @@ export const AboutTab: React.FC = () => {
     <div className="flex items-center gap-4">
       <img src={logoSrc} alt="" className="h-14 w-14 object-contain" />
       <div className="min-w-0">
-        <h2 className="break-words text-lg font-semibold text-ink">{buildConfig.productName} {releaseVersion} {getsshRelease.stage}</h2>
+        <h2 className="break-words text-lg font-semibold text-ink">{buildConfig.productName} V {releaseVersion} {getsshRelease.stage.toUpperCase()}</h2>
         <p className="mt-1 text-xs text-ink-3">{getsshRelease.edition} · {releaseProgram}</p>
       </div>
     </div>
 
     <SettingsSection title={t('about.versionCore')}>
+      <SettingsRow label={t('about.codename')}><span className="font-mono text-xs text-ink-2">THUNDERSTORM</span></SettingsRow>
       <SettingsRow label={t('settings.version')}><span className="font-mono text-xs text-ink-2">{appVersion}</span></SettingsRow>
       <SettingsRow label={t('about.envElectron')}><span className="font-mono text-xs text-ink-2">{env?.electron || '—'}</span></SettingsRow>
       <SettingsRow label={t('about.envChrome')}><span className="font-mono text-xs text-ink-2">{env?.chrome || '—'}</span></SettingsRow>
