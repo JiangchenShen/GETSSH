@@ -26,6 +26,15 @@ vi.mock('./ptyHandler', () => ({
 vi.mock('../services/SSHBridge', () => ({ sshBridge: { cleanupSession: vi.fn(), emit: vi.fn() } }));
 vi.mock('../tidal/tidalBridge', () => ({ tidalBridge: { setSessionTerminator: vi.fn() } }));
 vi.mock('../services/SessionOutputBuffer', () => ({ emitSessionData: vi.fn(), readScrollback: vi.fn(), dropSession: vi.fn() }));
+const policy = vi.hoisted(() => ({
+  disableSftp: false,
+  disableTelnet: false,
+  strictHostKeyChecking: false,
+  preventDataExport: false,
+}));
+vi.mock('../security/workspacePolicy', () => ({
+  getWorkspaceIsolationRules: () => ({ ...policy }),
+}));
 vi.mock('../windowRegistry', () => ({ broadcastToAllWindows: vi.fn(), isKnownTopLevelSender: () => true }));
 
 import { connectionManager } from '../services/ConnectionManager';
@@ -73,7 +82,13 @@ beforeAll(async () => {
   sshServerPort = (sshServer.address() as AddressInfo).port;
 });
 
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  policy.disableSftp = false;
+  policy.disableTelnet = false;
+  policy.strictHostKeyChecking = false;
+  policy.preventDataExport = false;
+});
 afterAll(() => {
   tunnels.forEach(socket => socket.destroy());
   proxy.close();
@@ -114,6 +129,19 @@ describe('SSH through an HTTP proxy', () => {
     expect(result.success).toBe(false);
     expect(result.error).toContain('407');
     expect(connectionManager.sessions.size).toBe(0);
+  });
+
+  it('blocks telnet connections when workspace isolation disables Telnet', async () => {
+    policy.disableTelnet = true;
+    const result = await handlers.get('ssh-connect')!(SENDER, {
+      protocol: 'telnet',
+      host: 'switch.internal',
+      port: 23,
+      username: 'admin',
+      workspaceId: 'ws-strict',
+    });
+    expect(result.success).toBe(false);
+    expect(result.error).toContain('Telnet is disabled');
   });
 });
 

@@ -1,7 +1,8 @@
-import { getAiApiKey } from '../../security/appSecrets';
+import { getAiApiKey, getStoredRendererAiConfig } from '../../security/appSecrets';
 import { McpSamplingParams, McpSamplingResult } from './mcpTypes';
 import { streamLLM } from '../llmService';
-import { SecureCenter } from '../../security/SecureCenter';
+import { isDangerousCommand } from '../../security/SecureCenter';
+import { getBackendConfig } from '../../handlers/systemHandler';
 import { normalizeMcpSamplingParams } from './McpProtocolPolicy';
 
 export type SamplingInferenceRunner = (params: McpSamplingParams) => Promise<string>;
@@ -55,15 +56,18 @@ export class McpSamplingBridge {
       return this.aiConfigProvider();
     }
 
-    // 2. Fallback: the stored API key, default provider and model
-    const provider = 'gemini';
-    const apiKey = getAiApiKey(provider);
+    // 2. Fallback: read the stored active AI config, falling back to Gemini defaults if unset
+    const stored = getStoredRendererAiConfig();
+    const provider = stored?.provider || 'gemini';
+    const model = stored?.model || (provider === 'gemini' ? 'gemini-2.5-flash' : '');
+    const endpoint = stored?.endpoint || '';
+    const apiKey = provider === 'ollama' ? '' : getAiApiKey(provider);
 
     return {
-      endpoint: '',
+      endpoint,
       apiKey,
       provider,
-      model: 'gemini-2.5-flash'
+      model
     };
   }
 
@@ -74,21 +78,18 @@ export class McpSamplingBridge {
     const normalizedParams = normalizeMcpSamplingParams(params);
     console.log(`[McpSamplingBridge] Received reverse sampling request from server '${serverName}' (messages=${normalizedParams.messages.length})`);
 
-    // 1. RASP Security Check: Audit prompt for dangerous patterns or credential theft
-    const concatenatedContent = normalizedParams.messages
-      .map(m => (m.content.type === 'text' ? m.content.text : ''))
-      .join('\n');
+    if (getBackendConfig().aiEnabled === false) {
+      throw new Error('Sampling request rejected: AI is disabled in GETSSH Settings.');
+    }
 
-    try {
-      const rasp = SecureCenter.getInstance();
-      if (rasp && typeof (rasp as any).checkSecurityRisk === 'function') {
-        const risk = (rasp as any).checkSecurityRisk(concatenatedContent);
-        if (risk && risk.level === 'critical') {
-          throw new Error(`Sampling request blocked by GETSSH RASP Security: ${risk.reason}`);
-        }
-      }
-    } catch (e: any) {
-      if (e.message?.includes('blocked by GETSSH RASP')) throw e;
+    // 1. RASP Security Check: Audit prompt for dangerous command patterns
+    const concatenatedContent = [
+      normalizedParams.systemPrompt || '',
+      ...normalizedParams.messages.map(m => (m.content.type === 'text' ? m.content.text : '')),
+    ].join('\n');
+
+    if (isDangerousCommand(concatenatedContent)) {
+      throw new Error('Sampling request blocked by GETSSH RASP Security: high-risk command pattern detected.');
     }
 
     // 2. If custom runner is installed (e.g. testing or specific workspace routing), use it

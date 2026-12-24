@@ -33,6 +33,15 @@ export function useAiInteraction(setIsGenerating: (val: boolean) => void, target
     const phase = useAppLockStore.getState().state?.phase;
     if ((phase && phase !== 'ready') || useWorkspaceStore.getState().isSwitching) { setIsGenerating(false); return; }
     const appConfig = useAppStore.getState().appConfig;
+    if (appConfig.aiEnabled === false) {
+      useAiChatStore.getState().updateMessage(convId, aiMsgId, {
+        content: appConfig.language.startsWith('zh') ? '[提示] AI 已在设置中关闭。' : '[Notice] AI is disabled in Settings.',
+        isThinking: false,
+        isStreaming: false,
+      });
+      setIsGenerating(false);
+      return;
+    }
     const aiConfig = useAiStore.getState().aiConfig;
     const searchPayload = useAiStore.getState().getSearchPayload();
 
@@ -91,6 +100,7 @@ export function useAiInteraction(setIsGenerating: (val: boolean) => void, target
       await AiBridge.invokePrivileged(
         {
           requestId: crypto.randomUUID(),
+          conversationId: convId,
           prompt: promptText,
           contextData: { 
             workspaceName, 

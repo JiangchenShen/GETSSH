@@ -22,6 +22,7 @@ export interface BackendConfig {
   confirmQuit?: boolean;
   globalHotkey?: string;
   pluginSecurityMode?: 'safe' | 'strict' | 'normal' | 'developer';
+  aiEnabled?: boolean;
 }
 
 export interface BackendConfigUpdateResult {

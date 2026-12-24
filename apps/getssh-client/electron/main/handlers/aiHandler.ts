@@ -7,6 +7,7 @@ import { ChatStorageManager } from '../services/chatStorageManager';
 import { LocalMemoryService, formatLocalMemoryContext } from '../services/LocalMemoryService';
 import { SearchEngine } from '../services/SearchEngine';
 import { OceanSentinel } from '../services/OceanSentinel';
+import { getBackendConfig } from './systemHandler';
 import { randomUUID } from 'node:crypto';
 
 const AGENT_APPROVAL_TIMEOUT_MS = 5 * 60_000;
@@ -91,6 +92,10 @@ export function registerAiHandlers(ipcMain: Electron.IpcMain, getWin: () => Brow
       throw new Error('Security Violation: Unknown origin WebContents.');
     }
 
+    if (getBackendConfig().aiEnabled === false) {
+      return { success: false, error: 'AI is disabled in Settings.' };
+    }
+
     // ---------------------------------------------------------
     // 2. 统一安全洗涤层 (Centralized Sanitization)
     // ---------------------------------------------------------
@@ -110,13 +115,17 @@ export function registerAiHandlers(ipcMain: Electron.IpcMain, getWin: () => Brow
     const model = payload?.model || '';
 
     const sessionId = typeof contextData?.sessionId === 'string' ? contextData.sessionId : undefined;
+    // LocalMemoryService indexes messages by AI chat conversation ID, not by SSH terminal session ID.
+    const conversationId = typeof payload?.conversationId === 'string' && payload.conversationId.trim()
+      ? payload.conversationId.trim()
+      : undefined;
     const workspaceId = ChatStorageManager.getCurrentWorkspaceId() || undefined;
     let memoryContext = '';
     if (workspaceId && rawPrompt.trim()) {
       try {
         memoryContext = formatLocalMemoryContext(
           LocalMemoryService.search(workspaceId, rawPrompt, {
-            excludeSessionId: sessionId,
+            excludeSessionId: conversationId,
             limit: 6
           }),
           contextData?.language

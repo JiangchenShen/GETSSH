@@ -44,7 +44,13 @@ export const useAutoStart = () => {
                    setActiveTabId(res.sessionId);
                  }
                  void callTidal('register auto-start tab', window.electronAPI.tidalRegisterTab(res.sessionId, res.sessionId, res.sessionId, 'terminal', JSON.stringify(paneConfig), tabTitle, connectionWorkspaceId));
-                 const startupCommand = [appConfig.initScript?.trim(), buildStartupCommand(autoSession)].filter(Boolean).join('\n');
+                 const workspaceHooks = config.protocol === 'ssh'
+                   ? useWorkspaceStore.getState().workspaces?.find(w => w.id === connectionWorkspaceId)?.preferences?.envHooks
+                   : undefined;
+                 const startupCommand = [
+                   config.protocol === 'ssh' ? appConfig.initScript?.trim() : '',
+                   buildStartupCommand(autoSession, workspaceHooks),
+                 ].filter(Boolean).join('\n');
                  if (startupCommand && res.sessionId) {
                      const sessionId = res.sessionId;
                      setTimeout(() => {

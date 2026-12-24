@@ -3,6 +3,8 @@ import fs from 'node:fs';
 import crypto from 'node:crypto';
 import { isValidWorkspaceId } from '../utils/workspaceId';
 import { isMainWebContents } from '../windowRegistry';
+import { DatabaseManager } from '../services/DatabaseManager';
+import { getWorkspaceIsolationRules, parseWorkspaceIsolationRules } from '../security/workspacePolicy';
 
 const MAX_IMPORT_FILE_BYTES = 8 * 1024 * 1024;
 const MAX_IMPORT_PROFILES = 5000;
@@ -85,7 +87,12 @@ export function registerProfileHandlers(ipcMain: Electron.IpcMain) {
    *   - Scrubber Engine: Automatically removes username, password, privateKeyPath.
    *   - Injects workspaceId.
    */
-  ipcMain.handle('export-profiles', async () => {
+  ipcMain.handle('export-profiles', async (event) => {
+    if (!isMainWebContents(event.sender)) return { success: false, reason: 'unauthorized' };
+    if (getWorkspaceIsolationRules().preventDataExport) {
+      return { success: false, reason: 'export_disabled' };
+    }
+
     const { filePath, canceled } = await dialog.showSaveDialog({
       title: 'Export Profiles as Template',
       defaultPath: `getssh-topology-template-${new Date().toISOString().slice(0, 10)}.json`,
@@ -96,24 +103,23 @@ export function registerProfileHandlers(ipcMain: Electron.IpcMain) {
     if (canceled || !filePath) return { success: false, reason: 'canceled' };
 
     try {
-      // Lazy import to avoid circular dependencies if DatabaseManager requires this file
-      const { DatabaseManager } = require('../services/DatabaseManager');
       const workspaces = DatabaseManager.getWorkspaces();
       
       const exported: ExportedProfile[] = [];
       
       for (const ws of workspaces) {
+        if (parseWorkspaceIsolationRules(ws.preferences).preventDataExport) continue;
         const profiles = DatabaseManager.getProfiles(ws.id);
         for (const p of profiles) {
           // Scrub sensitive data: username, password, privateKeyPath, passphrase
           exported.push({
-            name: p.name ?? '',
+            name: (p as { name?: string }).name ?? p.alias ?? '',
             host: p.host ?? '',
             port: p.port ?? 22,
             username: '', // SCRUBBED
-            groupId: p.group ?? p.groupId ?? null,
-            autoStart: (p as any).autoStart ?? false,
-            useKeepAlive: (p as any).useKeepAlive ?? false,
+            groupId: p.group ?? p.groupName ?? (p as { groupId?: string | null }).groupId ?? null,
+            autoStart: p.autoStart ?? false,
+            useKeepAlive: p.useKeepAlive ?? false,
             protocol: p.protocol ?? 'ssh',
             alias: p.alias ?? '',
             workspaceId: ws.id
@@ -152,7 +158,6 @@ export function registerProfileHandlers(ipcMain: Electron.IpcMain) {
     if (canceled || !filePaths[0]) return { success: false, reason: 'canceled' };
 
     try {
-      const { DatabaseManager } = require('../services/DatabaseManager');
       // A shared template file is input from elsewhere: bounded in size, entries and the
       // workspaces it may create (each one is an encrypted database opened on every unlock).
       if ((await fs.promises.stat(filePaths[0])).size > MAX_IMPORT_FILE_BYTES) {

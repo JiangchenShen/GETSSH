@@ -159,6 +159,24 @@ export function saveRendererConfig(data: unknown): string | null {
   }
 }
 
+/** Read-only snapshot of stored AI provider/model/endpoint for main-process callers (e.g. MCP sampling). */
+export function getStoredRendererAiConfig(): { provider?: string; model?: string; endpoint?: string } | null {
+  if (!appLock.isReady()) return null;
+  try {
+    const stored = readText(RENDERER_CONFIG);
+    if (!stored) return null;
+    const parsed = JSON.parse(stored);
+    if (!isPlainObject(parsed)) return null;
+    return {
+      provider: typeof parsed.aiProvider === 'string' && parsed.aiProvider.trim() ? parsed.aiProvider.trim() : undefined,
+      model: typeof parsed.aiModel === 'string' && parsed.aiModel.trim() ? parsed.aiModel.trim() : undefined,
+      endpoint: typeof parsed.aiEndpoint === 'string' ? parsed.aiEndpoint.trim() : undefined,
+    };
+  } catch {
+    return null;
+  }
+}
+
 /** Tests only. */
 export function resetAppSecretsForTest(): void {
   rendererConfigDelivered = false;

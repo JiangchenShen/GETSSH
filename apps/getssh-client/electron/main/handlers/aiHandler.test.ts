@@ -6,14 +6,17 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const llm = vi.hoisted(() => ({ streamLLM: vi.fn(), fetchAvailableModels: vi.fn(async () => []) }));
 const agent = vi.hoisted(() => ({ runAgentLoop: vi.fn() }));
+const state = vi.hoisted(() => ({ workspaceId: null as string | null, aiEnabled: true }));
+const memory = vi.hoisted(() => ({ search: vi.fn(() => []) }));
 
 vi.mock('electron', () => ({}));
+vi.mock('./systemHandler', () => ({ getBackendConfig: () => ({ aiEnabled: state.aiEnabled }) }));
 vi.mock('../security/appSecrets', () => ({ getAiApiKey: vi.fn(() => 'test-key-fixture'), setAiApiKey: vi.fn(), deleteAiApiKey: vi.fn() }));
 vi.mock('../services/llmService', () => llm);
 vi.mock('../services/AgentEngine', () => ({ AgentEngine: agent }));
 vi.mock('../services/MicroContextAssembler', () => ({ MicroContextAssembler: { assemble: vi.fn(() => 'context') } }));
-vi.mock('../services/chatStorageManager', () => ({ ChatStorageManager: { getCurrentWorkspaceId: () => null } }));
-vi.mock('../services/LocalMemoryService', () => ({ LocalMemoryService: { search: vi.fn(() => []) }, formatLocalMemoryContext: vi.fn(() => '') }));
+vi.mock('../services/chatStorageManager', () => ({ ChatStorageManager: { getCurrentWorkspaceId: () => state.workspaceId } }));
+vi.mock('../services/LocalMemoryService', () => ({ LocalMemoryService: memory, formatLocalMemoryContext: vi.fn(() => '') }));
 vi.mock('../services/SearchEngine', () => ({ SearchEngine: {} }));
 vi.mock('../services/OceanSentinel', () => ({ OceanSentinel: { sanitize: (text: string) => ({ cleanText: text }), isAvailable: () => true, getLoadError: () => null } }));
 
@@ -29,7 +32,7 @@ registerAiHandlers(
 const MAIN = { sender: { id: 1, isDestroyed: () => false, send: vi.fn(), once: vi.fn() }, senderFrame: { parent: null } };
 const invoke = (payload: Record<string, unknown>) => handlers.get('ai-privileged-invoke')!(MAIN, { requestId: 'req-1', prompt: 'df -h', ...payload });
 
-beforeEach(() => { vi.clearAllMocks(); });
+beforeEach(() => { vi.clearAllMocks(); state.workspaceId = null; state.aiEnabled = true; });
 
 describe('ai-privileged-invoke', () => {
   it.each(['readonly', 'assistant'])('in %s mode sends no output limit and leaves an empty model to the adapter', async mode => {
@@ -56,5 +59,27 @@ describe('ai-privileged-invoke', () => {
     const call = agent.runAgentLoop.mock.calls[0] as unknown[];
     expect(call[3]).toBe('qwen3.8-max');
     expect(call[10]).toBe(120000);
+  });
+
+  it('blocks invocation when AI is disabled in backend config', async () => {
+    state.aiEnabled = false;
+    const res = await invoke({ mode: 'readonly', provider: 'qwen' });
+    expect(res).toEqual({ success: false, error: 'AI is disabled in Settings.' });
+    expect(llm.streamLLM).not.toHaveBeenCalled();
+    expect(agent.runAgentLoop).not.toHaveBeenCalled();
+  });
+
+  it('passes conversationId (not terminal sessionId) to LocalMemoryService excludeSessionId', async () => {
+    state.workspaceId = 'ws-main';
+    await invoke({
+      mode: 'assistant',
+      provider: 'qwen',
+      conversationId: 'chat-conv-42',
+      contextData: { sessionId: 'ssh-term-99', workspaceName: 'main', runbooks: [] },
+    });
+    expect(memory.search).toHaveBeenCalledWith('ws-main', 'df -h', {
+      excludeSessionId: 'chat-conv-42',
+      limit: 6,
+    });
   });
 });

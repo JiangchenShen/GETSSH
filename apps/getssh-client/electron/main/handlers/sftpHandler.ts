@@ -9,6 +9,7 @@ import { listDirectoryBounded } from '../services/sftpListing';
 import { windowForSender } from '../windowRegistry';
 import { getRustCorePath } from '../utils/rustCorePath';
 import { dialogFolder, userFolder } from '../utils/userFolder';
+import { getWorkspaceIsolationRules } from '../security/workspacePolicy';
 
 interface ISftpDownloader {
   append(chunk: Buffer): void;
@@ -69,17 +70,7 @@ const SFTP_DISABLED = 'SFTP is disabled for this workspace (Secure Center → Is
 
 /** Workspace isolation rule "Disable SFTP File Transfers"; the UI hides SFTP, this enforces it. */
 function isSftpDisabledByWorkspace(): boolean {
-  try {
-    const { getActiveWorkspaceId } = require('./workspaceHandler');
-    const { DatabaseManager } = require('../services/DatabaseManager');
-    const workspaceId = getActiveWorkspaceId();
-    const workspace = DatabaseManager.getWorkspaces().find((w: { id: string }) => w.id === workspaceId);
-    const preferences = workspace?.preferences ? JSON.parse(workspace.preferences) : {};
-    return preferences?.isolationRules?.disableSftp === true;
-  } catch (e) {
-    console.warn('[SFTP] Could not read workspace isolation rules:', e);
-    return false;
-  }
+  return getWorkspaceIsolationRules().disableSftp;
 }
 
 /**

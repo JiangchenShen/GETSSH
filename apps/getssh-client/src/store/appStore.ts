@@ -386,7 +386,8 @@ export const useAppStore = create<AppStore>((set, get) => ({
       void window.electronAPI.updateBackendConfig({
         confirmQuit: appConfig.confirmQuit, 
         globalHotkey: appConfig.globalHotkey,
-        pluginSecurityMode: requestedMode
+        pluginSecurityMode: requestedMode,
+        aiEnabled: appConfig.aiEnabled !== false,
       }).then((result) => {
         const effectiveMode = result.effectiveConfig.pluginSecurityMode || 'safe';
         if (!result.success && get().appConfig.pluginSecurityMode === requestedMode) {

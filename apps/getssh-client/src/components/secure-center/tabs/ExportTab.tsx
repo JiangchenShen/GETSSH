@@ -4,6 +4,7 @@ import { FileJson, Upload } from 'lucide-react';
 import { EncryptedBackupSection } from './EncryptedBackupSection';
 import { useAppLockStore } from '../../../store/appLockStore';
 import { useBackupRestartStore } from '../../../store/backupStore';
+import { useWorkspaceStore } from '../../../store/workspaceStore';
 import { SettingsRow, SettingsSection, settingButtonClass, settingFieldClass } from '../../settings/SettingsControls';
 
 type Status = { type: 'success' | 'error'; message: string };
@@ -19,6 +20,10 @@ export const ExportTab: React.FC = () => {
   const generation = useRef(0);
   const locked = useAppLockStore(state => state.state?.phase === 'locked');
   const needsRestart = !!useBackupRestartStore(state => state.report);
+  const preventExport = useWorkspaceStore(state => {
+    const active = state.workspaces.find(ws => ws.id === state.activeWorkspaceId);
+    return active?.preferences?.isolationRules?.preventDataExport === true;
+  });
   const [importPwdModal, setImportPwdModal] = useState(false);
   const [importPwd, setImportPwd] = useState('');
 
@@ -45,6 +50,7 @@ export const ExportTab: React.FC = () => {
     const result = await window.electronAPI.exportProfiles();
     if (!isCurrent()) return;
     if (result.success) setStatus({ type: 'success', message: copy(`已导出 ${result.count ?? 0} 条脱敏主机配置。`, `Exported ${result.count ?? 0} sanitized host profiles.`) });
+    else if (result.reason === 'export_disabled') setStatus({ type: 'error', message: copy('当前工作区已开启「禁止导出连接配置」隔离规则。', 'Profile export is blocked by this workspace\'s isolation rules.') });
     else if (result.reason !== 'canceled') setStatus({ type: 'error', message: copy('配置导出未完成，请重试', 'Profile export could not be completed. Try again') });
   });
 
@@ -75,8 +81,8 @@ export const ExportTab: React.FC = () => {
 
     {status && <p role={status.type === 'error' ? 'alert' : 'status'} className={`rounded-md border px-3 py-2 text-sm break-all ${status.type === 'error' ? 'border-down/30 bg-down/10 text-down' : 'border-line text-ink'}`}>{status.message}</p>}
     <SettingsSection title={copy('主机配置模板', 'Host profile template')} description={copy('JSON 模板会保留主机与工作区结构，但导出时会去掉用户名、密码、私钥路径等凭据。', 'The JSON template preserves hosts and workspace structure, but removes usernames, passwords, private-key paths and other credentials on export.')}>
-      <SettingsRow label={t('settings.exportJson')} description={copy('导出所有工作区的脱敏配置模板。', 'Export sanitized host profiles from all workspaces.')}>
-        <button type="button" onClick={() => void exportTemplate()} disabled={!!busyAction || needsRestart || locked} className={settingButtonClass}><FileJson className="h-3.5 w-3.5" aria-hidden="true" />{busyAction === 'exportTemplate' ? t('common.loading', '处理中…') : t('settings.exportJson')}</button>
+      <SettingsRow label={t('settings.exportJson')} description={preventExport ? copy('当前工作区已开启「禁止导出连接配置」隔离规则。', 'Profile export is blocked by this workspace\'s isolation rules.') : copy('导出所有工作区的脱敏配置模板。', 'Export sanitized host profiles from all workspaces.')}>
+        <button type="button" onClick={() => void exportTemplate()} disabled={!!busyAction || needsRestart || locked || preventExport} className={settingButtonClass}><FileJson className="h-3.5 w-3.5" aria-hidden="true" />{busyAction === 'exportTemplate' ? t('common.loading', '处理中…') : t('settings.exportJson')}</button>
       </SettingsRow>
       <SettingsRow label={t('settings.importJson')} description={copy('支持现有 JSON 模板和旧版加密配置文件；仅旧版加密文件需要密码。', 'Supports current JSON templates and legacy encrypted exports; only encrypted legacy files need a password.')}>
         <button type="button" onClick={() => { setStatus(null); setImportPwd(''); setImportPwdModal(true); }} disabled={!!busyAction || needsRestart || locked} className={settingButtonClass}><Upload className="h-3.5 w-3.5" aria-hidden="true" />{t('settings.importJson')}</button>

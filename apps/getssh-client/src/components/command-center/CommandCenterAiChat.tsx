@@ -38,7 +38,9 @@ const CommandMessageView = memo(function CommandMessageView({ msg, isDark, you, 
 });
 
 export const CommandCenterAiChat: React.FC<Props> = ({ isDark, sessions }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const zh = i18n.language.startsWith('zh');
+  const aiEnabled = useAppStore(state => state.appConfig.aiEnabled !== false);
   const messages = useAiChatStore(state => state.conversations.find(c => c.id === state.activeConversationId)?.messages ?? emptyMessages);
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -53,7 +55,7 @@ export const CommandCenterAiChat: React.FC<Props> = ({ isDark, sessions }) => {
       const customEvent = e as CustomEvent;
       const prompt = customEvent.detail;
       const phase = useAppLockStore.getState().state?.phase;
-      if (!prompt || useWorkspaceStore.getState().isSwitching || (phase && phase !== 'ready')) return;
+      if (!prompt || useAppStore.getState().appConfig.aiEnabled === false || useWorkspaceStore.getState().isSwitching || (phase && phase !== 'ready')) return;
 
       let convId = useAiChatStore.getState().activeConversationId;
       const convExists = useAiChatStore.getState().conversations.some(c => c.id === convId);
@@ -91,6 +93,7 @@ export const CommandCenterAiChat: React.FC<Props> = ({ isDark, sessions }) => {
         await AiBridge.invokePrivileged(
           {
             requestId: crypto.randomUUID(),
+            conversationId: convId,
             prompt,
             contextData: { 
               workspaceName, 
@@ -137,6 +140,17 @@ export const CommandCenterAiChat: React.FC<Props> = ({ isDark, sessions }) => {
   }, [sessions]);
 
 
+
+  if (!aiEnabled) {
+    return (
+      <div className="ui-section-enter flex min-h-[220px] flex-1 items-center justify-center px-6 py-10 text-center text-sm text-ink-3">
+        <div className="flex max-w-sm flex-col items-center gap-2">
+          <Bot className="h-5 w-5 text-ink-3" aria-hidden="true" />
+          <p>{zh ? 'AI 已在设置中关闭。' : 'AI is disabled in Settings.'}</p>
+        </div>
+      </div>
+    );
+  }
 
   if (messages.length === 0) {
     return (

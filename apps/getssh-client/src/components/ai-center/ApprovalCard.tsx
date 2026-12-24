@@ -10,6 +10,8 @@ export const ApprovalCard: React.FC<{
   activeConversationId: string | null;
 }> = ({ msg, activeConversationId }) => {
   const { t, i18n } = useTranslation();
+  const zh = i18n.language.startsWith('zh');
+  const copy = (cn: string, en: string) => zh ? cn : en;
   
   const [lockCountdown, setLockCountdown] = React.useState(3);
 
@@ -49,7 +51,7 @@ export const ApprovalCard: React.FC<{
     return (
       <div className="mt-3 text-xs font-medium flex items-center gap-1.5 text-ok">
         <div className="w-1.5 h-1.5 rounded-full bg-ok" />
-        {t('ai.approvedText', 'Approved, running command…')}
+        {t('ai.approvedText', copy('已授权，正在执行…', 'Approved, running command…'))}
       </div>
     );
   }
@@ -62,7 +64,7 @@ export const ApprovalCard: React.FC<{
     return (
       <div className="mt-3 text-xs font-medium flex items-center gap-1.5 text-down">
         <X size={12} />
-        {t('ai.rejectedText', 'Action cancelled')}
+        {t('ai.rejectedText', copy('已取消该操作', 'Action cancelled'))}
       </div>
     );
   }
@@ -80,7 +82,7 @@ export const ApprovalCard: React.FC<{
           isHighRisk ? 'text-down' : 'text-warn'
         }`}>
           <AlertTriangle size={14} className="shrink-0" aria-hidden="true" />
-          {isHighRisk ? t('ai.highRiskWarning', 'High-risk command confirmation') : t('ai.awaitingApproval', 'Awaiting your approval')}
+          {isHighRisk ? t('ai.highRiskWarning', copy('高风险命令确认', 'High-risk command confirmation')) : t('ai.awaitingApproval', copy('等待您的执行授权', 'Awaiting your approval'))}
         </div>
         <code className="block px-2.5 py-2 rounded-md border border-line-soft bg-bg text-xs font-mono text-ink break-all">
           {command}
@@ -96,14 +98,14 @@ export const ApprovalCard: React.FC<{
             }`}
             onClick={() => decide(true)}
           >
-            {isLocked ? `${t('ai.lockedBtn', 'Safety hold')} (${lockCountdown}s)` : t('ai.approveBtn', 'Allow')}
+            {isLocked ? `${t('ai.lockedBtn', copy('安全倒计时', 'Safety hold'))} (${lockCountdown}s)` : t('ai.approveBtn', copy('允许执行', 'Allow'))}
           </button>
           <button 
             type="button"
             className="flex-1 py-1.5 px-3 rounded-md border border-line bg-surf hover:bg-surf-2 text-ink-2 hover:text-ink text-xs font-medium transition-colors"
             onClick={() => decide(false)}
           >
-            {t('ai.rejectBtn', 'Reject')}
+            {t('ai.rejectBtn', copy('拒绝', 'Reject'))}
           </button>
         </div>
       </div>

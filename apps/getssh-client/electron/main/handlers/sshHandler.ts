@@ -22,6 +22,7 @@ import { sshBridge } from '../services/SSHBridge';
 import { tidalBridge } from '../tidal/tidalBridge';
 import { emitSessionData, readScrollback, dropSession } from '../services/SessionOutputBuffer';
 import { broadcastToAllWindows, isKnownTopLevelSender } from '../windowRegistry';
+import { getWorkspaceIsolationRules } from '../security/workspacePolicy';
 
 export interface KnownHost {
   host: string;
@@ -452,6 +453,7 @@ export function registerSshHandlers(ipcMain: Electron.IpcMain, app: Electron.App
 
     try {
       const protocol: 'ssh' | 'local' | 'telnet' = config.protocol || 'ssh';
+      const isolationRules = getWorkspaceIsolationRules(config.workspaceId);
       const sessionId = connectionManager.generateSessionId();
       sessionProtocols.set(sessionId, protocol);
 
@@ -474,6 +476,10 @@ export function registerSshHandlers(ipcMain: Electron.IpcMain, app: Electron.App
     }
 
     if (protocol === 'telnet') {
+      if (isolationRules.disableTelnet) {
+        sessionProtocols.delete(sessionId);
+        return { success: false, error: 'Telnet is disabled for this workspace (Workspace Center → Isolation Rules)' };
+      }
       const result = await spawnTelnetSession(config, sessionId, onPtySessionEnded);
       if (result.success) {
         activeConnections.set(sessionId, {
@@ -591,7 +597,7 @@ export function registerSshHandlers(ipcMain: Electron.IpcMain, app: Electron.App
                 }
               }
 
-              if (isChanged && config.strictHostKeyChecking === true) {
+              if (isChanged && (config.strictHostKeyChecking === true || isolationRules.strictHostKeyChecking)) {
                 return callback(false);
               }
 

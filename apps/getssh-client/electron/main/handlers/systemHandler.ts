@@ -22,7 +22,8 @@ try {
 let backendConfig: BackendConfig = {
   confirmQuit: false,
   globalHotkey: '',
-  pluginSecurityMode: 'safe'
+  pluginSecurityMode: 'safe',
+  aiEnabled: true,
 };
 
 const registerHotkey = (key: string, getWin: () => BrowserWindow | null) => {
@@ -113,6 +114,7 @@ export function registerSystemHandlers(ipcMain: Electron.IpcMain, app: Electron.
     const config: BackendConfig = {};
     if (typeof requestedConfig.confirmQuit === 'boolean') config.confirmQuit = requestedConfig.confirmQuit;
     if (typeof requestedConfig.globalHotkey === 'string') config.globalHotkey = requestedConfig.globalHotkey;
+    if (typeof requestedConfig.aiEnabled === 'boolean') config.aiEnabled = requestedConfig.aiEnabled;
     if (
       requestedConfig.pluginSecurityMode === 'safe' ||
       requestedConfig.pluginSecurityMode === 'strict' ||

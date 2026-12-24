@@ -129,7 +129,10 @@ export const useSessionManager = () => {
         return;
       }
 
-      const startupCommand = buildStartupCommand(targetSession);
+      const workspaceHooks = config.protocol === 'ssh'
+        ? useWorkspaceStore.getState().workspaces?.find(w => w.id === connectionWorkspaceId)?.preferences?.envHooks
+        : undefined;
+      const startupCommand = buildStartupCommand(targetSession, workspaceHooks);
       if (stayedInWorkspace() && startupCommand && window.confirm(t('connection.confirmStartup', { command: startupCommand }))) {
         window.electronAPI.sshWrite(res.sessionId, `${startupCommand}\n`);
       }

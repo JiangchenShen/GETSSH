@@ -1,12 +1,35 @@
 import type { AppConfig } from '../store/appStore';
 import type { SessionProfile, SSHConnectConfig } from '../store/sessionStore';
 
+export interface WorkspaceEnvHooks {
+  defaultPath?: string;
+  onConnect?: string;
+}
+
 const quoteShellArg = (value: string) => `'${value.replace(/'/g, `'"'"'`)}'`;
 
-export const buildStartupCommand = (session: Partial<SessionProfile>) => [
-  session.initialDirectory?.trim() ? `cd -- ${quoteShellArg(session.initialDirectory.trim())}` : '',
-  session.postConnectScript?.trim() || '',
-].filter(Boolean).join('\n');
+const buildCdCommand = (rawDir?: string): string => {
+  const dir = rawDir?.trim();
+  if (!dir) return '';
+  if (dir === '~') return 'cd -- "$HOME"';
+  if (dir.startsWith('~/')) {
+    const rest = dir.slice(2);
+    return rest ? `cd -- "$HOME/"${quoteShellArg(rest)}` : 'cd -- "$HOME"';
+  }
+  return `cd -- ${quoteShellArg(dir)}`;
+};
+
+export const buildStartupCommand = (session: Partial<SessionProfile>, workspaceHooks?: WorkspaceEnvHooks) => {
+  const sessionDir = session.initialDirectory?.trim();
+  const wsDir = workspaceHooks?.defaultPath?.trim();
+  // Workspace defaultPath initializes to "~" in EnvironmentHooksTab; omit redundant cd when no custom path is set.
+  const effectiveDir = sessionDir || (wsDir && wsDir !== '~' ? wsDir : '');
+  return [
+    buildCdCommand(effectiveDir),
+    workspaceHooks?.onConnect?.trim() || '',
+    session.postConnectScript?.trim() || '',
+  ].filter(Boolean).join('\n');
+};
 
 export const buildConnectionConfig = (session: Partial<SessionProfile>, appConfig: AppConfig): SSHConnectConfig => {
   const protocol = session.protocol === 'auto' ? 'ssh' : (session.protocol || 'ssh');

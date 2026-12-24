@@ -56,6 +56,7 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({ isOpen, onClose, o
   const [activeDrawerIndex, setActiveDrawerIndex] = useState(0);
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
   const [isAiMode, setIsAiMode] = useState(false);
+  const aiEnabled = appConfig?.aiEnabled !== false;
   const [mcpPrompts, setMcpPrompts] = useState<any[]>([]);
   const [mcpResources, setMcpResources] = useState<any[]>([]);
 
@@ -80,6 +81,10 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({ isOpen, onClose, o
       });
     }
   }, [isPolluted]);
+
+  useEffect(() => {
+    if (!aiEnabled && isAiMode) setIsAiMode(false);
+  }, [aiEnabled, isAiMode]);
 
   useEffect(() => {
     if (isOpen && isPresent) {
@@ -368,7 +373,7 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({ isOpen, onClose, o
         setActiveIndex(prev => Math.max(prev - 1, 0));
       } else if (e.key === 'Enter') {
         e.preventDefault();
-        if (isAiMode && searchQuery.trim()) {
+        if (isAiMode && aiEnabled && searchQuery.trim()) {
           window.dispatchEvent(new CustomEvent('command-center:ai-submit', { detail: searchQuery.trim() }));
           setSearchQuery('');
         } else if (!isAiMode && unifiedItems.length > 0) {
@@ -388,7 +393,7 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({ isOpen, onClose, o
 
     window.addEventListener('keydown', handleKeyDown, true);
     return () => window.removeEventListener('keydown', handleKeyDown, true);
-  }, [unifiedItems, activeIndex, isActionMenuOpen, onClose, activeDrawerIndex, isAiMode, searchQuery, isOpen, isPresent]);
+  }, [unifiedItems, activeIndex, isActionMenuOpen, onClose, activeDrawerIndex, isAiMode, aiEnabled, searchQuery, isOpen, isPresent]);
 
   // Handle outside click
   const handleBackdropClick = (e: React.MouseEvent) => {
@@ -536,8 +541,10 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({ isOpen, onClose, o
             />
             <button
               type="button"
-              className="flex shrink-0 items-center gap-1.5 rounded-md border border-line bg-surf px-2.5 py-1.5 text-xs text-ink-2 transition-colors hover:border-primary/50 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-              onClick={() => { setIsAiMode(!isAiMode); setIsActionMenuOpen(false); inputRef.current?.focus(); }}
+              disabled={!aiEnabled && !isAiMode}
+              title={!aiEnabled && !isAiMode ? (zh ? 'AI 已在设置中关闭' : 'AI is disabled in Settings') : undefined}
+              className="flex shrink-0 items-center gap-1.5 rounded-md border border-line bg-surf px-2.5 py-1.5 text-xs text-ink-2 transition-colors hover:border-primary/50 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-45"
+              onClick={() => { if (!aiEnabled && !isAiMode) return; setIsAiMode(!isAiMode); setIsActionMenuOpen(false); inputRef.current?.focus(); }}
               aria-label={t('commandCenter.aiModeToggle', 'Toggle AI Mode')}
               aria-pressed={isAiMode}
             >

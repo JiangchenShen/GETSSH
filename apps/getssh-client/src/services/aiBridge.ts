@@ -1,5 +1,6 @@
 export interface AiRequest {
   requestId: string;
+  conversationId?: string;
   prompt: string;
   contextData?: {
     workspaceName: string;
@@ -98,7 +99,7 @@ export class AiBridge {
       if (!response.success) {
         if (unsubscribeChunk) unsubscribeChunk();
         if (unsubscribeApproval) unsubscribeApproval();
-        throw new Error('AI Gateway invocation failed or blocked.');
+        throw new Error((response as { error?: string }).error || 'AI Gateway invocation failed or blocked.');
       }
 
       return response;
