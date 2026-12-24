@@ -2,12 +2,12 @@
 # for now: whether Dependabot reads pnpm 11's lockfile is not confirmed, and pnpm audit in
 # dependency-audit.yml already reports its advisories. Dependabot alerts and security-update PRs
 # are switched on in the repository settings, not here. This file takes effect from the default
-# branch (main); the PRs go to v3-next.
+# branch (main); the PRs go to main.
 version: 2
 updates:
   - package-ecosystem: cargo
     directory: /
-    target-branch: v3-next
+    target-branch: main
     schedule:
       interval: weekly
       day: monday
@@ -18,7 +18,7 @@ updates:
 
   - package-ecosystem: github-actions
     directory: /
-    target-branch: v3-next
+    target-branch: main
     schedule:
       interval: weekly
       day: monday

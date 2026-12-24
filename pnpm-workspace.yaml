@@ -24,7 +24,13 @@ overrides:
   http-cache-semantics@^4: ^4.3.0
   source-map-js@^1: ^1.2.2
   postcss-selector-parser@^6: ^6.1.5
+  # Patched build/test-tool dependencies for high/critical GHSA advisories.
+  cross-spawn@^7: ^7.1.1
+  tar@^7: ^8.0.2
+  parse5@>=7 <8.1.1: ^8.1.1
+  es-toolkit@^1: ^1.53.1
 minimumReleaseAgeExclude:
   - '@types/node@24.19.1'
 patchedDependencies:
   node-pty@1.1.0: patches/node-pty@1.1.0.patch
+  node-gyp@12.3.0: patches/node-gyp@12.3.0.patch

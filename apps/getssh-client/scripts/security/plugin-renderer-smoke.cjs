@@ -68,7 +68,11 @@ let udpAgain = false;
 let created = [];
 app.on('web-contents-created', (_event, contents) => {
   created.push(contents);
-  if (udpAgain) contents.setWebRTCIPHandlingPolicy('default');
+  if (udpAgain) {
+    contents.setWebRTCIPHandlingPolicy('default');
+    contents.on('did-start-navigation', () => contents.setWebRTCIPHandlingPolicy('default'));
+    contents.on('dom-ready', () => contents.setWebRTCIPHandlingPolicy('default'));
+  }
 });
 // Closing the first window must not quit the app (and turn a failure into exit code 0).
 app.on('window-all-closed', () => {});
@@ -316,6 +320,8 @@ const SESSIONS = {
     watchDownloads(ses);
   },
   control: async ses => {
+    // Explicit direct proxy so fresh ephemeral partitions on Windows do not stall on WinHTTP auto-detect.
+    await ses.setProxy({ mode: 'direct' });
     // Every plugin's files, as the main window's handler serves them.
     ses.protocol.handle(PLUGIN_PAGE_SCHEME, withoutPagePolicy(createPluginPageHandler(pluginsDir)));
     // No save dialog for leaky's download, which this run does not test.
@@ -344,7 +350,14 @@ async function runPlugins(run) {
     await window.webContents.executeJavaScript('window.electronAPI.getPluginRendererState()');
     await host.sync(await pluginRendererPages(installedPlugins()));
     trace(`${run}: plugins starting`);
-    const registered = await poll(readWindow(window), state => ['plugin-alpha-theme', 'plugin-alpha-backend', 'plugin-beta-open', 'plugin-MyTool-open', 'plugin-leaky-probe'].every(id => state.actions[id]));
+    const registered = await poll(readWindow(window), state => [
+      'plugin-alpha-theme',
+      'plugin-alpha-backend',
+      'plugin-beta-open',
+      'plugin-MyTool-open',
+      'plugin-leaky-probe',
+      'plugin-throws-before',
+    ].every(id => state.actions[id]));
     const probe = await poll(() => {
       const contents = host.contentsFor('leaky');
       if (!contents) throw new Error(`${run}: leaky's renderer.js stopped before it reported (the [PluginRenderer] line above says why)`);
@@ -362,10 +375,15 @@ async function runPlugins(run) {
     const opened = await poll(readWindow(window), state => state.tabs.length >= 2);
     trace(`${run}: opened ${opened.tabs.length} panels`);
     const updated = run === 'policy' ? await updateAlpha(window, host) : null;
+    if (run === 'control') {
+      const deadline = Date.now() + 4000;
+      while (Date.now() < deadline && !WEBRTC_MUST_REACH.every(label => webrtc.arrived().includes(label))) await delay(100);
+    }
     // Late requests (the worker, nested frames) still count.
     await delay(1000);
+    const leakyProxy = run === 'control' ? await leaky.session.resolveProxy('http://127.0.0.1/') : undefined;
     return {
-      registered, opened, updated, probe, views, wanderer, wandererActions,
+      registered, opened, updated, probe, views, wanderer, wandererActions, leakyProxy,
       leakyUrl: leaky.getURL(),
       windowPid: window.webContents.getOSProcessId(),
       windows: BrowserWindow.getAllWindows().length,
@@ -528,7 +546,7 @@ app.whenReady().then(async () => {
   }
   const webrtcMissed = WEBRTC_MUST_REACH.filter(label => !control.webrtcArrived.includes(label));
   if (webrtcMissed.length || control.probe.webrtc !== 'done') {
-    throw new Error(`control: these WebRTC probes still did not arrive, so they test nothing: ${webrtcMissed.join(', ')} (${control.probe.webrtc})`);
+    throw new Error(`control: these WebRTC probes still did not arrive, so they test nothing: ${webrtcMissed.join(', ')} (${control.probe.webrtc}; arrived=${JSON.stringify(control.webrtcArrived)}; udp=${control.views.leaky?.udp}; proxy=${control.leakyProxy})`);
   }
 
   console.log(JSON.stringify({
