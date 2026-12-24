@@ -9,16 +9,11 @@
  */
 export declare const __napiBindingTarget: 'native' | 'wasm32-wasi' | 'wasm32-wasip1'
 
+/** A session's replay buffer. Offsets count JavaScript UTF-16 code units, even across chunks. */
 export declare class TerminalOutputJournal {
   constructor()
   append(data: string): number
-  read(fromOffset?: number | null, maxChars?: number | null): TerminalOutputRead
-}
-
-export interface TerminalOutputRead {
-  data: string
-  endOffset: number
-  reset: boolean
+  read(fromOffset?: number | undefined | null, maxChars?: number | undefined | null): TerminalOutputRead
 }
 
 export declare function applyWorkspaceNetwork(workspaceId: string): Promise<string>
@@ -54,3 +49,9 @@ export declare function requestTearOff(paneId: string): Promise<string>
 export declare function requestToggleZoom(paneId: string): Promise<string>
 
 export declare function requestUpdateSizes(paneId: string, sizes: Array<number>): Promise<string>
+
+export interface TerminalOutputRead {
+  data: string
+  endOffset: number
+  reset: boolean
+}
