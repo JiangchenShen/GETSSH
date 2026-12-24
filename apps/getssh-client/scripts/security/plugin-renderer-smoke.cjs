@@ -68,11 +68,7 @@ let udpAgain = false;
 let created = [];
 app.on('web-contents-created', (_event, contents) => {
   created.push(contents);
-  if (udpAgain) {
-    contents.setWebRTCIPHandlingPolicy('default');
-    contents.on('did-start-navigation', () => contents.setWebRTCIPHandlingPolicy('default'));
-    contents.on('dom-ready', () => contents.setWebRTCIPHandlingPolicy('default'));
-  }
+  if (udpAgain) contents.setWebRTCIPHandlingPolicy('default');
 });
 // Closing the first window must not quit the app (and turn a failure into exit code 0).
 app.on('window-all-closed', () => {});
@@ -320,8 +316,11 @@ const SESSIONS = {
     watchDownloads(ses);
   },
   control: async ses => {
-    // Explicit direct proxy so fresh ephemeral partitions on Windows do not stall on WinHTTP auto-detect.
-    await ses.setProxy({ mode: 'direct' });
+    // Permissions stay refused, as in the real session: that is no network protection. Granted
+    // (Electron's default without a handler), WebRTC binds UDP to each adapter address, and Windows
+    // delivers nothing from those to the 127.0.0.1 test ports; refused, it uses one socket on
+    // 0.0.0.0, as in the sandboxed frames of plugin-page-smoke.cjs.
+    ses.setPermissionCheckHandler(() => false);
     // Every plugin's files, as the main window's handler serves them.
     ses.protocol.handle(PLUGIN_PAGE_SCHEME, withoutPagePolicy(createPluginPageHandler(pluginsDir)));
     // No save dialog for leaky's download, which this run does not test.

@@ -1198,3 +1198,9 @@ R33–R37 要在合进 `v3-next` 之前改，其余的可以一起改，不挡�
 - 主窗口的处理器（可见的插件页面）读文件还是用小写的主机名。GETSSH 只支持 macOS 和 Windows，默认的磁盘不区分大小写，一般没事；用户数据放在区分大小写的 APFS 卷上时，名字带大写字母的插件，它的页面会 404。第 3 步把可见页面挪进各插件自己的 session 时一起改。
 - `contextBridge.executeInMainWorld` 在 Electron 44 还标着实验性。升级 Electron 时重跑 `test:plugin-renderer`，session 轮会查 preload 是不是还删得掉 `RTCPeerConnection`。
 - 第 3 步：可见的插件页面也挪出去，界面部分归 Codex。
+
+## 12-24 Windows 上 test:plugin-renderer 的对照组收不到 UDP
+
+- 从 `5023713` 起，windows-2022 上 control 轮只收到 6 个 TCP 的 WebRTC 探测，5 个 UDP 一个没到；macOS 正常，同一台机器上的 `test:plugin-page` 也正常。
+- 原因：control 轮的 session 没设权限检查，Electron 默认全部允许。页面有了媒体权限，Chromium 就把 UDP 绑到每块网卡的地址上，Windows 不把这些 socket 的包送到 127.0.0.1。权限被拒时（真实 session、以前的沙盒 iframe）只用一个绑在 0.0.0.0 上的 socket，能送到。
+- 修法：control 轮也拒绝权限检查，和真实 session 一样。这不是网络防护，对照组照样能走 UDP；policy、session 两轮没改。临时分支上的 Windows 运行 51608267654 输出 `webrtcControlReached: 11`。
