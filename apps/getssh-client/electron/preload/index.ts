@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer, IpcRendererEvent, webUtils } from 'electron'
 import type { SysmonData, OsFingerprintData, HostVerificationData, BackendConfig, ExportPayload, ImportPayload, SshConnectConfig } from '../../src/types/ipc'
+import type { ToolboxRequest } from '../../src/types/toolbox'
 
 contextBridge.exposeInMainWorld('electronAPI', {
   selectFile: () => ipcRenderer.invoke('select-file'),
@@ -14,6 +15,11 @@ contextBridge.exposeInMainWorld('electronAPI', {
   },
   sshConnect: (config: SshConnectConfig) => ipcRenderer.invoke('ssh-connect', config),
   sshWrite: (sessionId: string, data: string) => ipcRenderer.send('ssh-write', { sessionId, data }),
+  toolbox: {
+    request: (request: ToolboxRequest) => ipcRenderer.invoke('toolbox:request', request),
+    redact: (workspaceId: string, text: string) => ipcRenderer.invoke('toolbox:redact', workspaceId, text),
+    cancel: (workspaceId: string) => ipcRenderer.invoke('toolbox:cancel', workspaceId),
+  },
   // Right-click paste: the main process reads the clipboard and writes it to the session.
   terminalPaste: (sessionId: string, bracketed: boolean): Promise<boolean> => ipcRenderer.invoke('terminal:paste', { sessionId, bracketed }),
   sshResize: (sessionId: string, rows: number, cols: number) => ipcRenderer.send('ssh-resize', { sessionId, rows, cols }),

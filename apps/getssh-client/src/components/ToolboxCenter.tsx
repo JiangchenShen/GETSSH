@@ -1,11 +1,21 @@
 import { Activity, useEffect, useId, useRef, useState } from 'react';
 import { ArrowLeft, ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { useAppLockStore } from '../store/appLockStore';
+import { useWorkspaceStore } from '../store/workspaceStore';
 import { ManagementHeader } from './ManagementSurface';
 import { settingButtonClass } from './settings/SettingsControls';
 import { toolboxTools } from './toolbox/toolboxTools';
 
 export function ToolboxCenter() {
+  const unlocked = useAppLockStore(state => state.state?.phase === 'ready');
+  const workspaceId = useWorkspaceStore(state => state.activeWorkspaceId);
+  const canOpen = useWorkspaceStore(state => !state.isSwitching && !state.isVaultLocked);
+  if (!unlocked || !canOpen) return null;
+  return <ToolboxDirectory key={workspaceId} />;
+}
+
+function ToolboxDirectory() {
   const { t } = useTranslation();
   const descriptionId = useId();
   const [activeToolId, setActiveToolId] = useState<string | null>(null);

@@ -1062,6 +1062,59 @@
     "toolbox": {
       "title": "Toolbox",
       "back": "Back to toolbox",
+      "health": {
+        "title": "Host check",
+        "description": "Check disk space, inodes, memory, load and failed services on a connected host."
+      },
+      "logs": {
+        "title": "Service logs",
+        "description": "Read recent systemd logs for a service on a connected host."
+      },
+      "diagnose": {
+        "title": "SSH diagnostics",
+        "description": "Check the connection, host key and authentication for a saved host."
+      },
+      "snapshot": {
+        "title": "Change comparison",
+        "description": "Capture service states, listening ports and container images before and after a change."
+      },
+      "batch": {
+        "title": "Batch execution",
+        "description": "Run a command or script on a saved host or group and see each result.",
+        "scope": "Target type",
+        "singleHost": "Single host",
+        "group": "Host group",
+        "chooseHost": "Choose a host",
+        "chooseGroup": "Choose a group",
+        "selected_one": "{{count}} target",
+        "selected_other": "{{count}} targets",
+        "loadSnippet": "Load a snippet",
+        "tooMany": "Choose a group of up to {{count}} hosts.",
+        "scriptTooLong": "Enter a script of up to {{count}} KiB.",
+        "confirmHint": "Review the script and targets before execution.",
+        "execute": "Review and run",
+        "stop": "Stop",
+        "stopping": "Stopping…",
+        "running": "Waiting for execution results…",
+        "cancelled": "Execution cancelled.",
+        "dispatchStopped": "Stopped sending commands. Check the results for hosts already reached.",
+        "failed": "Could not start execution.",
+        "results": "Results",
+        "exitCode": "Exit code {{code}}",
+        "noExit": "Exit code unavailable",
+        "truncated": "Output was truncated.",
+        "noOutput": "No output."
+      },
+      "errors": {
+        "unauthorized": "Open the tool from the main GETSSH window.",
+        "invalid_request": "Check the targets and script.",
+        "busy": "Another toolbox operation is running.",
+        "workspace_unavailable": "Unlock the current workspace first.",
+        "target_unavailable": "The saved host changed or is unavailable.",
+        "scope_changed": "The workspace changed. Select your targets again.",
+        "timeout": "The operation reached its time limit.",
+        "internal_error": "The operation failed."
+      },
       "snippets": {
         "title": "Code snippets",
         "description": "Save commands and scripts on this device for use in any workspace.",

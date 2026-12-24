@@ -48,6 +48,7 @@ declare global {
       onThemeChanged: (cb: (isDark: boolean) => void) => (() => void);
       sshConnect: (config: SSHConnectConfig) => Promise<{ success: boolean; error?: string; sessionId?: string }>;
       sshWrite: (sessionId: string, data: string) => void;
+      toolbox: import('./types/toolbox').ToolboxApi;
       /** Pastes the clipboard into the session from the main process; resolves to whether anything was written. */
       terminalPaste: (sessionId: string, bracketed: boolean) => Promise<boolean>;
       sshResize: (sessionId: string, rows: number, cols: number) => void;

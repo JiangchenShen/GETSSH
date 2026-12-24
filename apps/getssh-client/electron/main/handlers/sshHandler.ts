@@ -1,6 +1,7 @@
 import { BrowserWindow, dialog } from 'electron';
 import fs from 'node:fs';
 import http from 'node:http';
+import { isIP } from 'node:net';
 import { Client, ConnectConfig } from 'ssh2';
 import { SocksClient } from 'socks';
 import { connectionManager } from '../services/ConnectionManager';
@@ -23,6 +24,8 @@ import { tidalBridge } from '../tidal/tidalBridge';
 import { emitSessionData, readScrollback, dropSession } from '../services/SessionOutputBuffer';
 import { broadcastToAllWindows, isKnownTopLevelSender } from '../windowRegistry';
 import { getWorkspaceIsolationRules } from '../security/workspacePolicy';
+import { registerToolboxHandlers } from './toolboxHandler';
+import type { ToolboxDiagnosticStep, ToolboxProxy, ToolboxTarget } from '../../../src/types/toolbox';
 
 export interface KnownHost {
   host: string;
@@ -71,6 +74,11 @@ interface AuditStreamHandle {
 }
 
 type ConnectResult = { success: boolean; sessionId?: string; error?: string };
+type TemporarySshConnection = {
+  signal: AbortSignal;
+  trace: (step: ToolboxDiagnosticStep) => void;
+  ready: (connection: { client: Client; close(): void }) => void;
+};
 
 // ssh2's own readyTimeout default; ours is paused while a host-key prompt is open.
 const SSH_HANDSHAKE_TIMEOUT_MS = 20000;
@@ -116,6 +124,15 @@ const disconnecting = new Map<string, Promise<void>>();
 // dial it again the same way. Main-process memory only: never sent to a renderer. Kept after the
 // session ends on its own (that is when it is needed); forgotten only in disconnectSession.
 const sessionConfigs = new Map<string, any>();
+const savedSshIdentities = new WeakMap<Client, {
+  workspaceId: string;
+  profileId: string;
+  host: string;
+  port: number;
+  username: string;
+  strictHostKeyChecking: boolean;
+}>();
+const closeTemporarySshConnections = new Set<() => void>();
 let sessionApp: Electron.App | null = null;
 // connection_history.json is read-modify-written; concurrent disconnects (closing a tab with
 // several panes, quit) must not overwrite each other's records.
@@ -431,7 +448,12 @@ export function registerSshHandlers(ipcMain: Electron.IpcMain, app: Electron.App
     }
   };
 
-  const dialSession = async (config: any, invoker: Electron.WebContents, saved: SavedConnection | null): Promise<ConnectResult> => {
+  const dialSession = async (
+    config: any,
+    invoker: Electron.WebContents,
+    saved: SavedConnection | null,
+    temporary?: TemporarySshConnection,
+  ): Promise<ConnectResult> => {
     if (typeof config.host === 'string') {
         // Sanitize host input: remove 'ssh://', 'http://', trailing slashes, and spaces
         config.host = config.host.replace(/^(https?|ssh):\/\//i, '').replace(/[\/\\\s]+$/g, '').trim();
@@ -455,7 +477,7 @@ export function registerSshHandlers(ipcMain: Electron.IpcMain, app: Electron.App
       const protocol: 'ssh' | 'local' | 'telnet' = config.protocol || 'ssh';
       const isolationRules = getWorkspaceIsolationRules(config.workspaceId);
       const sessionId = connectionManager.generateSessionId();
-      sessionProtocols.set(sessionId, protocol);
+      if (!temporary) sessionProtocols.set(sessionId, protocol);
 
     if (protocol === 'local') {
       const result = await spawnLocalTerminal(config, sessionId, onPtySessionEnded);
@@ -524,7 +546,7 @@ export function registerSshHandlers(ipcMain: Electron.IpcMain, app: Electron.App
       try {
         // Reuse the sessionId allocated in the dispatch block above
         const sshClient = new Client();
-        connectionManager.sessions.set(sessionId, { client: sshClient, stream: null });
+        if (!temporary) connectionManager.sessions.set(sessionId, { client: sshClient, stream: null });
 
         // Until the shell is up, every failure ends in failConnect, which runs once.
         let settled = false;
@@ -537,6 +559,12 @@ export function registerSshHandlers(ipcMain: Electron.IpcMain, app: Electron.App
         let proxyRequest: http.ClientRequest | null = null;
         // What the handshake timer covers until sshClient.connect: reaching the server through a proxy.
         let dialingProxy = false;
+        let stage: ToolboxDiagnosticStep['stage'] = 'tcp';
+        const trace = (next: ToolboxDiagnosticStep['stage'], state: ToolboxDiagnosticStep['state'], message?: string) => {
+          if (!temporary) return;
+          if (state === 'pending') stage = next;
+          temporary.trace({ stage: next, state, ...(message ? { message: message.slice(0, 500) } : {}) });
+        };
         const stopHandshakeTimer = () => {
           if (handshakeTimer) clearTimeout(handshakeTimer);
           handshakeTimer = null;
@@ -547,7 +575,7 @@ export function registerSshHandlers(ipcMain: Electron.IpcMain, app: Electron.App
           if (settled) return;
           handshakeTimer = setTimeout(() => {
             handshakeTimer = null;
-            sshClient.destroy();
+            if (!temporary) sshClient.destroy();
             void failConnect(shellRequested
               ? `The server did not open a shell within ${SSH_HANDSHAKE_TIMEOUT_MS / 1000} s`
               : dialingProxy
@@ -562,12 +590,37 @@ export function registerSshHandlers(ipcMain: Electron.IpcMain, app: Electron.App
           proxyRequest?.destroy();
           proxyRequest = null;
           if (promptRequestId) pendingVerifications.get(promptRequestId)?.cancel();
-          try { sshClient.end(); } catch (e) {}
-          sessionProtocols.delete(sessionId);
-          sshBridge.cleanupSession(sessionId);
-          await connectionManager.removeSession(sessionId);
+          trace(stage, 'error', message);
+          if (temporary) closeTemporary();
+          else {
+            try { sshClient.end(); } catch (e) {}
+            sessionProtocols.delete(sessionId);
+            sshBridge.cleanupSession(sessionId);
+            await connectionManager.removeSession(sessionId);
+          }
           resolve({ success: false, error: message });
         };
+        const clearTemporary = () => {
+          temporary?.signal.removeEventListener('abort', abortTemporary);
+          closeTemporarySshConnections.delete(abortTemporary);
+        };
+        const closeTemporary = () => {
+          clearTemporary();
+          try { sshClient.destroy(); } catch { /* The connection may have ended itself. */ }
+        };
+        const abortTemporary = () => {
+          if (settled) closeTemporary();
+          else void failConnect('SSH connection cancelled');
+        };
+        if (temporary) {
+          if (temporary.signal.aborted) {
+            abortTemporary();
+            return;
+          }
+          closeTemporarySshConnections.add(abortTemporary);
+          temporary.signal.addEventListener('abort', abortTemporary, { once: true });
+          sshClient.once('close', clearTemporary);
+        }
 
         let connectConfig: ConnectConfig = {
           host: config.host,
@@ -576,6 +629,15 @@ export function registerSshHandlers(ipcMain: Electron.IpcMain, app: Electron.App
           keepaliveInterval: config.keepaliveInterval !== undefined ? config.keepaliveInterval : 10000, // Heartbeat
           readyTimeout: 0, // replaced by the pausable handshake timer above
           hostVerifier: (hashedKey: any, callback: (accept: boolean) => void) => {
+            trace('hostKey', 'pending');
+            const verify = (accepted: boolean) => {
+              if (temporary && settled) {
+                callback(false);
+                return;
+              }
+              trace('hostKey', accepted ? 'ok' : 'error');
+              callback(accepted);
+            };
             (async () => {
               const fingerprintStr = Buffer.isBuffer(hashedKey) 
                 ? 'SHA256:' + crypto.createHash('sha256').update(hashedKey).digest('base64').replace(/=*$/, '')
@@ -589,7 +651,7 @@ export function registerSshHandlers(ipcMain: Electron.IpcMain, app: Electron.App
 
               if (hosts[hostKey]) {
                 if (hosts[hostKey].fingerprint === fingerprintStr) {
-                  return callback(true);
+                  return verify(true);
                 } else {
                   // Key changed! Potential MITM
                   isChanged = true;
@@ -598,12 +660,12 @@ export function registerSshHandlers(ipcMain: Electron.IpcMain, app: Electron.App
               }
 
               if (isChanged && (config.strictHostKeyChecking === true || isolationRules.strictHostKeyChecking)) {
-                return callback(false);
+                return verify(false);
               }
 
               const target = promptTarget();
               if (!target || settled) {
-                return callback(false);
+                return verify(false);
               }
 
               const requestId = crypto.randomUUID();
@@ -617,7 +679,7 @@ export function registerSshHandlers(ipcMain: Electron.IpcMain, app: Electron.App
                   promptRequestId = null;
                   // Key exchange and authentication still have to finish in time.
                   startHandshakeTimer();
-                  callback(accept);
+                  verify(accept);
                 }
               );
               try {
@@ -631,7 +693,7 @@ export function registerSshHandlers(ipcMain: Electron.IpcMain, app: Electron.App
               } catch (e) {
                 pendingVerifications.get(requestId)?.finish(false);
               }
-            })().catch(() => callback(false));
+            })().catch(() => verify(false));
           }
         };
 
@@ -697,9 +759,41 @@ export function registerSshHandlers(ipcMain: Electron.IpcMain, app: Electron.App
         // The timer covers the proxy too: a proxy that accepts the connection and never answers
         // used to leave the connect pending forever, with its session entry.
         dialingProxy = config.proxyType === 'socks5' || config.proxyType === 'http';
+        const usesProxy = dialingProxy;
+        const traceDns = !usesProxy && typeof connectConfig.host === 'string' && !isIP(connectConfig.host);
+        if (usesProxy) trace('proxy', 'pending');
         startHandshakeTimer();
         establishConnection().then(() => {
+          if (settled) {
+            // A pending proxy connection can succeed after a timeout or cancellation.
+            try { connectConfig.sock?.destroy(); } catch (e) {}
+            return;
+          }
+          if (usesProxy) trace('proxy', 'ok');
+          if (traceDns) trace('dns', 'pending');
+          trace('tcp', 'pending');
+          if (temporary) {
+            sshClient.once('connect', () => {
+              if (traceDns) trace('dns', 'ok');
+              trace('tcp', 'ok');
+              trace('handshake', 'pending');
+            });
+            sshClient.once('handshake', () => {
+              trace('handshake', 'ok');
+              trace('authentication', 'pending');
+            });
+          }
           sshClient.on('ready', () => {
+            if (temporary) {
+              if (settled) return;
+              settled = true;
+              stopHandshakeTimer();
+              trace('authentication', 'ok');
+              trace('ready', 'ok');
+              temporary.ready({ client: sshClient, close: closeTemporary });
+              resolve({ success: true });
+              return;
+            }
             // Authenticated, but the shell channel still has to open: a server that never
             // confirms it would leave this connect pending forever. A new deadline covers it.
             shellRequested = true;
@@ -719,6 +813,16 @@ export function registerSshHandlers(ipcMain: Electron.IpcMain, app: Electron.App
             settled = true;
             const currentSession = connectionManager.sessions.get(sessionId);
             if (currentSession) currentSession.stream = stream;
+            if (saved && typeof config.workspaceId === 'string' && typeof config.profileId === 'string') {
+              savedSshIdentities.set(sshClient, {
+                workspaceId: config.workspaceId,
+                profileId: config.profileId,
+                host: saved.host,
+                port: saved.port,
+                username: saved.username,
+                strictHostKeyChecking: config.strictHostKeyChecking === true,
+              });
+            }
             connectionManager.updatePowerSaveBlocker();
 
             let auditStream: any = null;
@@ -825,19 +929,19 @@ export function registerSshHandlers(ipcMain: Electron.IpcMain, app: Electron.App
           });
         }).on('error', (err: any) => {
           if (!settled) {
+            if (traceDns && ['ENOTFOUND', 'EAI_AGAIN', 'EAI_FAIL'].includes(err.code)) {
+              stage = 'dns';
+            } else if (traceDns && stage === 'tcp' && typeof err.address === 'string') {
+              trace('dns', 'ok');
+            }
             void failConnect(err.message);
             return;
           }
           // After the shell is up the channel's 'close' handler tears the session down.
-          console.error(`[sshHandler] Connection error on ${sessionId}:`, err?.message || err);
+          if (!temporary) console.error(`[sshHandler] Connection error on ${sessionId}:`, err?.message || err);
         }).on('close', () => {
           void failConnect('Connection closed');
         });
-        if (settled) {
-          // Timed out or failed while the proxy connection was being set up.
-          try { connectConfig.sock?.destroy(); } catch (e) {}
-          return;
-        }
         dialingProxy = false;
         startHandshakeTimer();
         sshClient.connect(connectConfig);
@@ -855,6 +959,70 @@ export function registerSshHandlers(ipcMain: Electron.IpcMain, app: Electron.App
       return { success: false, error: e instanceof Error ? e.message : String(e) };
     }
   };
+
+  registerToolboxHandlers(ipcMain, {
+    findConnection(target: ToolboxTarget, workspaceId: string): Client | undefined {
+      for (const { client, stream } of connectionManager.sessions.values()) {
+        if (!stream || stream.destroyed || !stream.writable) continue;
+        const identity = savedSshIdentities.get(client);
+        if (identity?.workspaceId === workspaceId && identity.profileId === target.id
+            && identity.host === target.host && identity.port === target.port && identity.username === target.username
+            && identity.strictHostKeyChecking === (target.strictHostKeyChecking === true)) {
+          return client;
+        }
+      }
+      return undefined;
+    },
+    async connect(
+      target: ToolboxTarget,
+      workspaceId: string,
+      invoker: Electron.WebContents,
+      signal: AbortSignal,
+      trace: (step: ToolboxDiagnosticStep) => void,
+      proxy?: ToolboxProxy,
+    ) {
+      trace({ stage: 'configuration', state: 'pending' });
+      let saved: SavedConnection | null = null;
+      let configured = false;
+      try {
+        if (signal.aborted) throw new Error('SSH connection cancelled');
+        try {
+          saved = savedConnection({ profileId: target.id, workspaceId });
+        } catch (error) {
+          throw new Error(`The saved credentials could not be read (${toStoreError(error).code})`);
+        }
+        if (!saved || saved.host !== target.host || saved.port !== target.port || saved.username !== target.username) {
+          throw new Error('This saved host changed. Select it again before connecting.');
+        }
+        configured = true;
+        trace({ stage: 'configuration', state: 'ok' });
+        const connected: { connection?: { client: Client; close(): void } } = {};
+        const result = await dialSession({
+          protocol: 'ssh',
+          host: saved.host,
+          port: saved.port,
+          username: saved.username,
+          strictHostKeyChecking: target.strictHostKeyChecking,
+          ...(proxy ? { proxyType: proxy.type, proxyHost: proxy.host, proxyPort: proxy.port } : {}),
+        }, invoker, saved, {
+          signal,
+          trace,
+          ready(connection) { connected.connection = connection; },
+        });
+        if (!result.success || !connected.connection) throw new Error(result.error ?? 'SSH connection did not open');
+        if (signal.aborted) {
+          connected.connection.close();
+          throw new Error('SSH connection cancelled');
+        }
+        return connected.connection;
+      } catch (error) {
+        if (!configured) trace({ stage: 'configuration', state: 'error' });
+        throw error;
+      } finally {
+        saved?.wipe();
+      }
+    },
+  });
 
   ipcMain.handle('ssh-connect', async (event, config) => {
     // Sender verification: reject requests from sandboxed iframes or unknown windows
@@ -1019,6 +1187,7 @@ export function registerSshHandlers(ipcMain: Electron.IpcMain, app: Electron.App
  */
 export async function killAllSessions(app: Electron.App): Promise<void> {
   sessionApp = app;
+  for (const close of closeTemporarySshConnections) close();
   const ids = new Set<string>([
     ...connectionManager.sessions.keys(),
     ...sessionProtocols.keys(),

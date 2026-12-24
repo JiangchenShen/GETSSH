@@ -60,8 +60,9 @@ describe('About release metadata', () => {
     mocks.language = language;
     await translation.changeLanguage(language);
     await render();
-    expect(container.querySelector('h2')?.textContent).toBe('GETSSH 9.7 RC');
+    expect(container.querySelector('h2')?.textContent).toBe('GETSSH V 9.7.3 RC');
     expect(container.textContent).toContain(`FUSION · ${program}`);
+    expect(container.textContent).toContain('THUNDERSTORM');
     expect(container.textContent).toContain('9.7.3-rc.4');
     expect(container.textContent).toContain('44.5.1');
     expect(container.textContent).toContain('macOS');
@@ -85,7 +86,7 @@ describe('About release metadata', () => {
     expect(checkForUpdates).toHaveBeenCalledOnce();
     expect(update.disabled).toBe(true);
     expect(update.textContent).toBe(translation.t('about.checkingUpdates'));
-    expect(container.querySelector('h2')?.textContent).toBe('GETSSH 9.7 RC');
+    expect(container.querySelector('h2')?.textContent).toBe('GETSSH V 9.7.3 RC');
     await act(async () => finish({ hasUpdate: false }));
     expect(update.disabled).toBe(false);
     expect(alert).toHaveBeenCalledWith(translation.t('update.latest'));
