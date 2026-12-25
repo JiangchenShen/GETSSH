@@ -135,10 +135,45 @@ jobs:
 
       # package.json names no architecture in mac.target and win.target, so the flags below decide
       # it. Build, verify and smoke-test FUSION first, then LITE, keeping both verified installers.
-      - name: Build, verify and smoke-test FUSION and LITE editions
+      # Smoke tests run in the runner's default shell (pwsh on Windows, not Git Bash / MSYS2, where
+      # ConPTY on windows-11-arm hangs).
+      - name: Build and verify FUSION edition
         shell: bash
         env:
           FUSION_INSTALLER: ${{ matrix.fusion_installer }}
+          ASAR: ${{ matrix.asar }}
+          PLATFORM: ${{ matrix.platform }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          version=$(node -p "require('./apps/getssh-client/package.json').version")
+          rm -rf release-installers dist apps/getssh-client/dist apps/getssh-client/dist-electron
+          mkdir -p release-installers
+          shopt -s nullglob
+          (
+            cd apps/getssh-client
+            GETSSH_EDITION=fusion pnpm exec vite build
+            GETSSH_EDITION=fusion pnpm exec electron-builder --config scripts/electron-builder.cjs --publish never ${{ matrix.eb_target }}
+          )
+          expected="dist/${FUSION_INSTALLER/VERSION/$version}"
+          ls -la dist
+          installers=(dist/GETSSH*.dmg dist/GETSSH*-Setup-*.exe)
+          if [ "${#installers[@]}" -ne 1 ] || [ "${installers[0]}" != "$expected" ]; then
+            echo "Expected exactly $expected for fusion, found: ${installers[*]}"
+            exit 1
+          fi
+          node apps/getssh-client/scripts/check-package.cjs "$ASAR" "$PLATFORM" "$ARCH"
+          cp "$expected" "release-installers/$(basename "$expected")"
+
+      - name: Smoke-test packaged FUSION app
+        working-directory: apps/getssh-client
+        env:
+          GETSSH_EDITION: fusion
+        run: npm run test:packaged-startup
+
+      - name: Build and verify LITE edition
+        shell: bash
+        env:
           LITE_INSTALLER: ${{ matrix.lite_installer }}
           ASAR: ${{ matrix.asar }}
           PLATFORM: ${{ matrix.platform }}
@@ -146,36 +181,29 @@ jobs:
         run: |
           set -euo pipefail
           version=$(node -p "require('./apps/getssh-client/package.json').version")
-          rm -rf release-installers
-          mkdir -p release-installers
+          rm -rf dist apps/getssh-client/dist apps/getssh-client/dist-electron
           shopt -s nullglob
-          for edition in fusion lite; do
-            echo "=== Packaging GETSSH ${version} (${edition}) ==="
-            rm -rf dist apps/getssh-client/dist apps/getssh-client/dist-electron
-            (
-              cd apps/getssh-client
-              GETSSH_EDITION="$edition" pnpm exec vite build
-              GETSSH_EDITION="$edition" pnpm exec electron-builder --config scripts/electron-builder.cjs --publish never ${{ matrix.eb_target }}
-            )
-            if [ "$edition" = "fusion" ]; then
-              expected="dist/${FUSION_INSTALLER/VERSION/$version}"
-            else
-              expected="dist/${LITE_INSTALLER/VERSION/$version}"
-            fi
-            ls -la dist
-            installers=(dist/GETSSH*.dmg dist/GETSSH*-Setup-*.exe)
-            if [ "${#installers[@]}" -ne 1 ] || [ "${installers[0]}" != "$expected" ]; then
-              echo "Expected exactly $expected for $edition, found: ${installers[*]}"
-              exit 1
-            fi
-            node apps/getssh-client/scripts/check-package.cjs "$ASAR" "$PLATFORM" "$ARCH"
-            (
-              cd apps/getssh-client
-              GETSSH_EDITION="$edition" npm run test:packaged-startup
-            )
-            cp "$expected" "release-installers/$(basename "$expected")"
-          done
+          (
+            cd apps/getssh-client
+            GETSSH_EDITION=lite pnpm exec vite build
+            GETSSH_EDITION=lite pnpm exec electron-builder --config scripts/electron-builder.cjs --publish never ${{ matrix.eb_target }}
+          )
+          expected="dist/${LITE_INSTALLER/VERSION/$version}"
+          ls -la dist
+          installers=(dist/GETSSH*.dmg dist/GETSSH*-Setup-*.exe)
+          if [ "${#installers[@]}" -ne 1 ] || [ "${installers[0]}" != "$expected" ]; then
+            echo "Expected exactly $expected for lite, found: ${installers[*]}"
+            exit 1
+          fi
+          node apps/getssh-client/scripts/check-package.cjs "$ASAR" "$PLATFORM" "$ARCH"
+          cp "$expected" "release-installers/$(basename "$expected")"
           ls -la release-installers
+
+      - name: Smoke-test packaged LITE app
+        working-directory: apps/getssh-client
+        env:
+          GETSSH_EDITION: lite
+        run: npm run test:packaged-startup
 
       - name: Keep the installers
         uses: actions/upload-artifact@v7
