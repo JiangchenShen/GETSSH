@@ -2,7 +2,7 @@
 
 中文 | [English](./PLUGIN_SDK_INTERNAL.md)
 
-> 适用版本：GETSSH `3.0.0-F0A0G-PREVIEW` 插件运行时。本文以当前实现为准，替代旧版 VM 沙盒 SDK 文档。
+> 适用版本：GETSSH `3.0.0` 插件运行时。本文以当前实现为准，替代旧版 VM 沙盒 SDK 文档。
 
 GETSSH 3.0 的插件 SDK 不是一个需要安装的 npm 包。宿主会在插件启动时注入受控 API：后端代码通过 `activate(context)` 获得 `context`，插件页面通过 `window.GETSSH` 与宿主通信。
 

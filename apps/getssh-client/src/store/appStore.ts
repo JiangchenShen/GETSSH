@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { useAiStore } from './aiStore';
+import { isFusionEdition } from '../utils/edition';
 import type { OceanSentinelStatus } from '../types/ipc';
 
 let pendingSentinelPoll: Promise<OceanSentinelStatus | null> | null = null;
@@ -242,7 +243,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
   setIsFullScreen: (full) => set({ isFullScreen: full }),
   setIsCommandCenterOpen: (open) => set({ isCommandCenterOpen: open }),
   setIsSidebarCollapsed: (collapsed) => set({ isSidebarCollapsed: collapsed }),
-  setIsAiCenterOpen: (open) => set({ isAiCenterOpen: open }),
+  setIsAiCenterOpen: (open) => set({ isAiCenterOpen: isFusionEdition() ? open : false }),
   setIsHoveringAiCenter: (hovering) => set({ isHoveringAiCenter: hovering }),
   setCurrentTerminalSelection: (text) => set({ currentTerminalSelection: text }),
   setWorkspaces: (ws) => set({ workspaces: ws }),
@@ -387,7 +388,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
         confirmQuit: appConfig.confirmQuit, 
         globalHotkey: appConfig.globalHotkey,
         pluginSecurityMode: requestedMode,
-        aiEnabled: appConfig.aiEnabled !== false,
+        aiEnabled: isFusionEdition() ? appConfig.aiEnabled !== false : false,
       }).then((result) => {
         const effectiveMode = result.effectiveConfig.pluginSecurityMode || 'safe';
         if (!result.success && get().appConfig.pluginSecurityMode === requestedMode) {

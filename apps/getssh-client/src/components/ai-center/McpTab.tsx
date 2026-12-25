@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Plus, RefreshCw, Trash2, Wrench, BookOpen, Database, Copy, Check } from 'lucide-react';
+import { Plus, RefreshCw, Trash2, Wrench, BookOpen, Database } from 'lucide-react';
 import { SettingsRow, SettingsSection, SettingsToggle, settingButtonClass, settingDangerButtonClass, settingFieldClass } from '../settings/SettingsControls';
 
 export const McpTab: React.FC = () => {
@@ -24,9 +24,6 @@ export const McpTab: React.FC = () => {
   const [newServerReadPaths, setNewServerReadPaths] = useState('');
   const [newServerWritePaths, setNewServerWritePaths] = useState('');
   const [formError, setFormError] = useState('');
-
-  // Native Server Config Copy State
-  const [copiedTarget, setCopiedTarget] = useState<'claude' | 'cursor' | null>(null);
 
   const fetchServers = async () => {
     setLoading(true);
@@ -137,35 +134,6 @@ export const McpTab: React.FC = () => {
       setActionError(e?.message || 'Failed to delete MCP server.');
     }
   };
-
-  const copySnippet = async (target: 'claude' | 'cursor', text: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopiedTarget(target);
-      setTimeout(() => setCopiedTarget(null), 2000);
-    } catch (error) {
-      setActionError(error instanceof Error ? error.message : (zh ? '无法复制配置' : 'Could not copy configuration'));
-    }
-  };
-
-  const claudeConfigSnippet = JSON.stringify({
-    mcpServers: {
-      getssh: {
-        command: "getssh",
-        args: ["--mcp-server"]
-      }
-    }
-  }, null, 2);
-
-  const cursorConfigSnippet = JSON.stringify({
-    mcpServers: {
-      "getssh-daemon": {
-        type: "stdio",
-        command: "getssh",
-        args: ["--mcp-server"]
-      }
-    }
-  }, null, 2);
 
   return (
     <div className="space-y-7 text-ink">
@@ -289,15 +257,6 @@ export const McpTab: React.FC = () => {
             </details>}
           </article>;
         })}
-      </SettingsSection>
-
-      <SettingsSection title={zh ? '让其他应用连接 GETSSH' : 'Use GETSSH from other apps'} description={zh ? '复制配置到 Claude Desktop、Cursor 或兼容 MCP 的客户端。' : 'Copy a configuration snippet into Claude Desktop, Cursor or a compatible MCP client.'}>
-        <SettingsRow label={zh ? 'GETSSH 原生 MCP 服务' : 'GETSSH native MCP server'} description={zh ? '通过本机 stdio 接口向外部 AI 客户端提供 GETSSH 会话能力。' : 'Expose GETSSH sessions to external AI clients through its local stdio interface.'}>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => copySnippet('claude', claudeConfigSnippet)} className={settingButtonClass}>{copiedTarget === 'claude' ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />} Claude Desktop</button>
-            <button type="button" onClick={() => copySnippet('cursor', cursorConfigSnippet)} className={settingButtonClass}>{copiedTarget === 'cursor' ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />} Cursor / IDE</button>
-          </div>
-        </SettingsRow>
       </SettingsSection>
     </div>
   );

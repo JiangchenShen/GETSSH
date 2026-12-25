@@ -594,6 +594,7 @@
       "version": "版本 {{version}}",
       "codename": "产品代号",
       "previewProgram": "预览版计划",
+      "stableProgram": "正式版",
       "author": "作者：RealmCloud Open Source Lab. BY RIESILING",
       "license": "开源协议：Apache License 2.0",
       "poweredBy": "核心驱动",

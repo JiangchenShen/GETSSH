@@ -10,6 +10,7 @@ import { PluginCenterModal as PluginCenterPane } from '../components/PluginCente
 import { SettingsPane } from '../components/SettingsPane';
 import { SETTINGS_TABS, type SettingsTab } from '../components/SettingsView';
 import { ToolboxCenter } from '../components/ToolboxCenter';
+import { isFusionEdition } from '../utils/edition';
 
 interface ErrorBoundaryProps {
   paneId: string;
@@ -203,7 +204,7 @@ class PaneRegistry {
       const requested = node.config && 'centerType' in node.config ? node.config.workspacePage : undefined;
       return <WorkspaceCenter initialPage={requested && WORKSPACE_PAGES.includes(requested as WorkspacePage) ? requested as WorkspacePage : undefined} />;
     });
-    this.register('center:ai', () => <AiSettingsPane />);
+    this.register('center:ai', () => (isFusionEdition() ? <AiSettingsPane /> : null));
     this.register('center:plugin', () => <PluginCenterPane />);
     this.register('center:toolbox', () => <ToolboxCenter />);
     this.register('center:secure', () => <SettingsPane initialTab="Security" />);

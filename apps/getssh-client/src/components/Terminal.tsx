@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { isFusionEdition } from '../utils/edition';
 import { Terminal as XTerm } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import { LigaturesAddon } from '@xterm/addon-ligatures';
@@ -508,6 +509,7 @@ export function Terminal({ sessionId, onDisconnected, onReconnect, onDisconnecte
         ref={terminalRef} 
         style={{ color: 'white', padding: `${config.terminalPadding ?? 2}px` }}
         onDoubleClick={() => {
+          if (!isFusionEdition()) return;
           const selection = xtermRef.current?.getSelection() || '';
           if (selection) {
             useAppStore.getState().setIsAiCenterOpen(true);

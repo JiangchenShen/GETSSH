@@ -6,6 +6,31 @@ All notable changes to this project will be documented in this file. The project
 
 ---
 
+## [3.0.0] - 2026-12-25 (`3.0.0-VS4P5`)
+
+GETSSH 3.0 stable release (build `3.0.0-VS4P5`) in two editions — **FUSION** (full feature set) and **LITE** (terminal-focused) — for macOS 13+ and Windows 10+ (8 installers total). Release notes: [release-notes/v3.0.0.md](release-notes/v3.0.0.md).
+
+### Added
+
+- **FUSION and LITE dual editions**: build-time `GETSSH_EDITION` switch. LITE keeps the new UI, Tidal Engine split panes, SFTP, Operations Toolbox, Secure Center / encrypted storage, and plugins while removing AI, MCP, and local AI history from both renderer and main-process IPC/startup.
+- **Operations Toolbox**: dedicated SSH inspection, batch operations, snippets, and local Ocean Sentinel redacted output preview.
+- **Unified workbench UI**: offline zoomable host map, tool shortcuts, shared top tab bar, and Command Center connections attached to the selected split pane.
+- **Terminal output budget (`tidal-engine`)**: byte-budgeted terminal buffers with UTF-16-safe chunk trimming and replay.
+
+### Fixed
+
+- **Plugin `renderer.js` runtime and live updates**: moved each plugin's `renderer.js` into its own main-process `WebContentsView` and in-memory session, restoring sidebar actions and panel registration and applying plugin updates immediately without restarting; fixed case-insensitive matching for plugin folders containing uppercase letters.
+- **Workspace isolation and AI guards**: enforced workspace isolation rules (plaintext protocol blocking, strict host key checking), added main-process `aiEnabled` enforcement, fixed `LocalMemoryService` active-conversation exclusion, and fixed MCP reverse-sampling AI provider resolution.
+- **Copy and UI cleanup**: achieved `en-US`/`zh-CN` localization parity with proper plural forms, updated About page stable/edition metadata, and removed the unwired `--mcp-server` configuration snippet from MCP settings.
+
+### Security
+
+- **WebRTC blocked on plugin pages**: `getssh-plugin://` pages send `Connection-Allowlist: (response-origin);webrtc=block`, inject a top-of-page guard deleting `RTCPeerConnection`, add `sandbox` to SVG CSP, and apply `disable_non_proxied_udp` across all `WebContents`.
+- **Isolated `renderer.js` views & IPC guard**: per-plugin in-memory sessions block external requests, permissions, downloads, navigations, and popups; `ipcSenderGuard` confines plugin renderer pages to `plugin-renderer:action`; plugin notifications are limited to 3 per 30 seconds with a `[plugin name]` prefix.
+- **Dependency security updates**:
+  - Rust: `rusqlite 0.43.0` (`libsqlite3-sys 0.40.0`, RUSTSEC-2026-0459), `serde_json 1.0.157` (RUSTSEC-2026-0649 / 0650 / 0659), `rustix 1.1.7` (RUSTSEC-2026-0486), `sysinfo 0.40.5`, `tokio 1.55.0`, `zip 9.10.1`, `ecdsa 0.17.1`, `pin-project-lite 0.2.19`.
+  - npm: `vite 8.4.5` plus overrides and patches (`cross-spawn`, `tar` 8 with `node-gyp@12.3.0.patch`, `parse5`, `es-toolkit`), resolving all high/critical `pnpm audit` and `cargo audit` findings.
+
 ## [3.0.0-preview.2] - 2026-10-29
 
 The 3.0 Preview 2. Release notes: [release-notes/v3.0.0-preview.2.md](release-notes/v3.0.0-preview.2.md).

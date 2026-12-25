@@ -8,6 +8,7 @@ import { stripConnectionSecrets } from '../utils/connectionProfile';
 import { detectProtocol } from '../utils/protocolParser';
 
 import { useAiChatStore } from '../store/aiChatStore';
+import { isFusionEdition } from '../utils/edition';
 
 const findCenterPane = (node: PaneNode, centerType: CenterType): PaneLeaf | null => {
   if (node.type !== 'leaf') return findCenterPane(node.children[0], centerType) ?? findCenterPane(node.children[1], centerType);
@@ -104,6 +105,7 @@ export const useCoreAppEvents = (
     };
 
     const handleOpenCenter = (e: CustomEvent<{ type: CenterType; title: string; settingsTab?: string; workspacePage?: string }>) => {
+      if (e.detail.type === 'ai' && !isFusionEdition()) return;
       // Security is now a Settings category. Keep old callers and restored tabs usable.
       const centerType = e.detail.type === 'secure' ? 'settings' : e.detail.type;
       const settingsTab = e.detail.type === 'secure' ? 'Security' : e.detail.settingsTab;
@@ -199,7 +201,7 @@ export const useCoreAppEvents = (
     };
 
     let removeAiListener: (() => void) | undefined;
-    if (window.electronAPI && window.electronAPI.ai && window.electronAPI.ai.onAgentGlobalAction) {
+    if (isFusionEdition() && window.electronAPI && window.electronAPI.ai && window.electronAPI.ai.onAgentGlobalAction) {
       removeAiListener = window.electronAPI.ai.onAgentGlobalAction((payload) => {
          const { sessions } = useSessionStore.getState();
 

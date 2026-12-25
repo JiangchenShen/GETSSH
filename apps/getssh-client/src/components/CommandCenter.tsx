@@ -13,6 +13,7 @@ import Fuse from 'fuse.js';
 import { CommandCenterList } from './command-center/CommandCenterList';
 import { ActionDrawer, ActionDrawerItem } from './command-center/ActionDrawer';
 import { CommandCenterAiChat } from './command-center/CommandCenterAiChat';
+import { isFusionEdition } from '../utils/edition';
 import './ManagementSurface.css';
 
 interface CommandCenterProps {
@@ -55,8 +56,9 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({ isOpen, onClose, o
   const [isActionMenuOpen, setIsActionMenuOpen] = useState(false);
   const [activeDrawerIndex, setActiveDrawerIndex] = useState(0);
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
+  const fusion = isFusionEdition();
   const [isAiMode, setIsAiMode] = useState(false);
-  const aiEnabled = appConfig?.aiEnabled !== false;
+  const aiEnabled = fusion && appConfig?.aiEnabled !== false;
   const [mcpPrompts, setMcpPrompts] = useState<any[]>([]);
   const [mcpResources, setMcpResources] = useState<any[]>([]);
 
@@ -64,7 +66,7 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({ isOpen, onClose, o
   const listRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (isOpen && window.electronAPI?.mcp) {
+    if (fusion && isOpen && window.electronAPI?.mcp) {
       window.electronAPI.mcp.getPrompts().then(res => {
         if (res.success && res.prompts) setMcpPrompts(res.prompts);
       });
@@ -72,7 +74,7 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({ isOpen, onClose, o
         if (res.success && res.resources) setMcpResources(res.resources);
       });
     }
-  }, [isOpen]);
+  }, [fusion, isOpen]);
 
   useEffect(() => {
     if (isPolluted && window.electronAPI?.invoke) {
@@ -539,22 +541,24 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({ isOpen, onClose, o
               spellCheck={false}
               autoComplete="off"
             />
-            <button
-              type="button"
-              disabled={!aiEnabled && !isAiMode}
-              title={!aiEnabled && !isAiMode ? (zh ? 'AI 已在设置中关闭' : 'AI is disabled in Settings') : undefined}
-              className="flex shrink-0 items-center gap-1.5 rounded-md border border-line bg-surf px-2.5 py-1.5 text-xs text-ink-2 transition-colors hover:border-primary/50 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-45"
-              onClick={() => { if (!aiEnabled && !isAiMode) return; setIsAiMode(!isAiMode); setIsActionMenuOpen(false); inputRef.current?.focus(); }}
-              aria-label={t('commandCenter.aiModeToggle', 'Toggle AI Mode')}
-              aria-pressed={isAiMode}
-            >
-              {isAiMode ? <Search className="h-3.5 w-3.5" /> : <Sparkles className="h-3.5 w-3.5" />}
-              {isAiMode ? (zh ? '搜索' : 'Search') : 'AI'}
-            </button>
+            {fusion && (
+              <button
+                type="button"
+                disabled={!aiEnabled && !isAiMode}
+                title={!aiEnabled && !isAiMode ? (zh ? 'AI 已在设置中关闭' : 'AI is disabled in Settings') : undefined}
+                className="flex shrink-0 items-center gap-1.5 rounded-md border border-line bg-surf px-2.5 py-1.5 text-xs text-ink-2 transition-colors hover:border-primary/50 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-45"
+                onClick={() => { if (!aiEnabled && !isAiMode) return; setIsAiMode(!isAiMode); setIsActionMenuOpen(false); inputRef.current?.focus(); }}
+                aria-label={t('commandCenter.aiModeToggle', 'Toggle AI Mode')}
+                aria-pressed={isAiMode}
+              >
+                {isAiMode ? <Search className="h-3.5 w-3.5" /> : <Sparkles className="h-3.5 w-3.5" />}
+                {isAiMode ? (zh ? '搜索' : 'Search') : 'AI'}
+              </button>
+            )}
           </div>
 
           {/* List Area */}
-          {!isAiMode ? (
+          {!fusion || !isAiMode ? (
             <CommandCenterList
               ref={listRef}
               unifiedItems={unifiedItems}

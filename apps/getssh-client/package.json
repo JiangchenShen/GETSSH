@@ -1,20 +1,23 @@
 {
   "name": "getssh",
-  "version": "3.0.0-preview.2",
+  "version": "3.0.0",
   "getsshRelease": {
-    "stage": "Preview 2",
+    "stage": "",
     "edition": "FUSION",
-    "program": "preview"
+    "program": "stable",
+    "build": "3.0.0-VS4P5"
   },
   "packageManager": "pnpm@11.2.2",
   "main": "dist-electron/main/index.js",
   "description": "Electron React SSH Client with Glassmorphism",
-  "author": "Shen Jiangchen <shenjiangchen@example.com>",
+  "author": "Shen Jiangchen",
   "scripts": {
     "prebuild": "node -e \"if (!['darwin', 'win32'].includes(process.platform)) throw new Error('GETSSH desktop builds are supported only on macOS and Windows.')\"",
     "dev": "vite",
     "postinstall": "electron-builder install-app-deps",
-    "build": "pnpm run build:native-tools && vite build && electron-builder",
+    "build": "pnpm run build:native-tools && vite build && electron-builder --config scripts/electron-builder.cjs",
+    "build:fusion": "GETSSH_EDITION=fusion pnpm run build",
+    "build:lite": "GETSSH_EDITION=lite pnpm run build",
     "build:native-tools": "cargo build --release -p ocean-sentinel --no-default-features --bins",
     "build:watchdog": "cargo build --release -p ocean-sentinel --no-default-features --bin watchdog",
     "build:plugin": "node scripts/package-plugin.mjs",

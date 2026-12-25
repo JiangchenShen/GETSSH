@@ -173,6 +173,7 @@ import { bootstrapAppWorkspace } from './handlers/workspaceHandler'
 import { appLock } from './security/appLock'
 import { mcpManager } from './services/mcp/McpManager'
 import { clearCopiedSecret } from './handlers/storeHandler'
+import { isFusionEdition } from './edition'
 app.whenReady().then(async () => {
   if (shouldRunPackagedStartupSmoke(app.isPackaged)) {
     try {
@@ -222,7 +223,9 @@ app.whenReady().then(async () => {
   pluginManager.setupIPC();
   SecureCenter.getInstance().setPluginTeardown(() => pluginManager.forceKillAll());
   // Quit and safe-mode restart also stop the MCP servers (deactivating a plugin does not).
-  SecureCenter.getInstance().setShutdownTeardown(() => mcpManager.stopAll());
+  if (isFusionEdition()) {
+    SecureCenter.getInstance().setShutdownTeardown(() => mcpManager.stopAll());
+  }
   
   // Show UI instantly without waiting for heavy async operations
   createWindow();
@@ -230,10 +233,12 @@ app.whenReady().then(async () => {
   // Init GETSSH Secure Center (RASP)
   SecureCenter.getInstance().start();
 
-  // Init Model Context Protocol (MCP) Manager
-  mcpManager.init().catch(err => {
-    console.warn('[Main] MCP Manager init error:', err);
-  });
+  // Init Model Context Protocol (MCP) Manager (FUSION edition only)
+  if (isFusionEdition()) {
+    mcpManager.init().catch(err => {
+      console.warn('[Main] MCP Manager init error:', err);
+    });
+  }
   
   // Nothing is decrypted before getssh-store says so: without a master password the device key
   // opens the data right away; with one, the window shows the lock screen until it is unlocked.

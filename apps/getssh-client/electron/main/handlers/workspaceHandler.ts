@@ -11,6 +11,7 @@ import { isMainWebContents } from '../windowRegistry';
 import { isValidWorkspaceId, resolveWorkspaceDir } from '../utils/workspaceId';
 import { appLock } from '../security/appLock';
 import { removeWorkspacePluginSettings } from '../services/plugin/pluginSecrets';
+import { isFusionEdition } from '../edition';
 
 /** Workspace state is only changed by the main window; torn windows never need these handlers. */
 const UNAUTHORIZED = { success: false, error: 'Unauthorized sender' };
@@ -250,7 +251,9 @@ export function setupWorkspaceHandlers() {
       // ==========================================
       // Semantic memory is keyed by workspace in the encrypted main database;
       // switching this pointer prevents cross-workspace retrieval.
-      ChatStorageManager.init(targetWorkspaceId);
+      if (isFusionEdition()) {
+        ChatStorageManager.init(targetWorkspaceId);
+      }
 
       // ==========================================
       // Phase 1.5: 内存金库物理切除 (Vault Zero-out)
@@ -387,7 +390,9 @@ export async function bootstrapAppWorkspace() {
 
     // Note: In GETSSH 3.0, LanceDB is removed.
     // We rely on Micro Context Assembler to dynamically inject state context.
-    ChatStorageManager.init(config.active_workspace);
+    if (isFusionEdition()) {
+      ChatStorageManager.init(config.active_workspace);
+    }
 
   } catch (e) {
     console.error('[Workspace] Critical error during app bootstrap:', e);

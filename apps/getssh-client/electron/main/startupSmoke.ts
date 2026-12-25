@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { getRustCorePath } from './utils/rustCorePath';
+import { getAppEdition, type AppEdition } from './edition';
 
 const TOKEN_PATTERN = /^[a-f0-9]{32}$/;
 
@@ -64,6 +65,7 @@ export interface PackagedStartupSmokeResult {
   platform: NodeJS.Platform;
   arch: string;
   electron: string;
+  edition?: AppEdition;
   modules?: string[];
   error?: string;
 }
@@ -331,6 +333,7 @@ export async function runPackagedStartupSmoke(): Promise<PackagedStartupSmokeRes
     platform: process.platform,
     arch: process.arch,
     electron: process.versions.electron || 'unknown',
+    edition: getAppEdition(),
     modules: loadedModules,
   };
 }

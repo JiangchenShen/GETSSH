@@ -6,6 +6,31 @@
 
 ---
 
+## [3.0.0] - 2026-12-25 (`3.0.0-VS4P5`)
+
+GETSSH 3.0 正式版（版本代号 `3.0.0-VS4P5`），同时提供 **FUSION**（功能完整版）和 **LITE**（专注终端版），支持 macOS 13 及以上与 Windows 10 及以上（共 8 个安装包）。发布说明见 [release-notes/v3.0.0.md](release-notes/v3.0.0.md)。
+
+### 新增
+
+- **FUSION / LITE 双版本构建与发布**：编译期通过 `GETSSH_EDITION` 区分版本。LITE 保留新界面、Tidal Engine 分屏、SFTP、运维工具箱、安全中心/加密存储与插件系统，不包含 AI、MCP 和本地 AI 历史记录，也不注册对应 IPC 或启动 MCP 管理器。
+- **运维工具箱（Toolbox）**：新增 SSH 批量操作、巡检、代码片段与基于 Ocean Sentinel 的本地脱敏预览面板。
+- **首页与工作台统一**：全新离线可缩放主机分布图、工具快捷入口、共享顶部标签栏、命令中心自动附着当前选中分屏。
+- **终端输出预算（`tidal-engine`）**：新增按字节上限裁剪与 UTF-16 安全重放缓冲。
+
+### 修复
+
+- **插件 `renderer.js` 恢复运行并支持热更新**：每个插件的 `renderer.js` 迁入主进程创建的独立 `WebContentsView` 与内存 session，恢复侧栏按钮与面板注册，更新同名插件后立即切换无需重启；修复插件名含大写字母时 `getssh-plugin://` 找不到文件的问题。
+- **工作区隔离与 AI 边界**：补齐禁用明文协议、严格主机密钥校验等工作区隔离规则；主进程补齐 `aiEnabled` 开关检查；修复 `LocalMemoryService` 排除当前对话 ID 与 MCP 反向采样模型配置读取。
+- **文案与界面清理**：对齐 `zh-CN` / `en-US` 词条与英文单复数，更新"关于"页正式版与双版本标识，移除 MCP 设置页中尚未接通的 `--mcp-server` 配置卡片。
+
+### 安全
+
+- **插件页面全面封堵 WebRTC**：页面响应发送 `Connection-Allowlist: (response-origin);webrtc=block`、页首脚本删除 `RTCPeerConnection`、SVG 响应加 CSP `sandbox`，主进程为所有 `WebContents` 设置 `disable_non_proxied_udp`。
+- **`renderer.js` 独立沙盒与 IPC 守卫**：每个插件使用独立内存 session（阻断外连、拒绝权限与下载、拦截导航和弹窗），`ipcSenderGuard` 限制插件页面仅能发送 `plugin-renderer:action`，插件通知限制为每 30 秒最多 3 条并带 `[插件 name]` 前缀。
+- **依赖安全升级**：
+  - Rust：`rusqlite 0.43.0`（`libsqlite3-sys 0.40.0`，RUSTSEC-2026-0459）、`serde_json 1.0.157`（RUSTSEC-2026-0649 / 0650 / 0659）、`rustix 1.1.7`（RUSTSEC-2026-0486）、`sysinfo 0.40.5`、`tokio 1.55.0`、`zip 9.10.1`、`ecdsa 0.17.1`、`pin-project-lite 0.2.19`。
+  - npm：`vite 8.4.5`，覆写 `cross-spawn`、`tar` 8（配 `node-gyp@12.3.0` 补丁）、`parse5`、`es-toolkit`，`pnpm audit --audit-level high` 与 `cargo audit` 归零。
+
 ## [3.0.0-preview.2] - 2026-10-29
 
 3.0 预览版 2。发布说明见 [release-notes/v3.0.0-preview.2.md](release-notes/v3.0.0-preview.2.md)。

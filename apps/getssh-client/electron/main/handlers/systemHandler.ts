@@ -6,6 +6,7 @@ import type { BackendConfig } from '../../../src/types/ipc';
 import { getRustCorePath } from '../utils/rustCorePath';
 import { checkForUpdates, fetchLatestRelease, notifyWindow } from '../services/updateCheck';
 import { isMainWebContents } from '../windowRegistry';
+import { isFusionEdition } from '../edition';
 
 let sysprobe: any = null;
 try {
@@ -23,7 +24,7 @@ let backendConfig: BackendConfig = {
   confirmQuit: false,
   globalHotkey: '',
   pluginSecurityMode: 'safe',
-  aiEnabled: true,
+  aiEnabled: isFusionEdition(),
 };
 
 const registerHotkey = (key: string, getWin: () => BrowserWindow | null) => {
@@ -114,7 +115,9 @@ export function registerSystemHandlers(ipcMain: Electron.IpcMain, app: Electron.
     const config: BackendConfig = {};
     if (typeof requestedConfig.confirmQuit === 'boolean') config.confirmQuit = requestedConfig.confirmQuit;
     if (typeof requestedConfig.globalHotkey === 'string') config.globalHotkey = requestedConfig.globalHotkey;
-    if (typeof requestedConfig.aiEnabled === 'boolean') config.aiEnabled = requestedConfig.aiEnabled;
+    if (typeof requestedConfig.aiEnabled === 'boolean') {
+      config.aiEnabled = isFusionEdition() ? requestedConfig.aiEnabled : false;
+    }
     if (
       requestedConfig.pluginSecurityMode === 'safe' ||
       requestedConfig.pluginSecurityMode === 'strict' ||

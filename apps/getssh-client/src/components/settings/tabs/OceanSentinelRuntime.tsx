@@ -3,6 +3,7 @@ import { ArrowLeft, RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAppStore } from '../../../store/appStore';
 import { SettingsRow, SettingsSection, settingButtonClass } from '../SettingsControls';
+import { isFusionEdition } from '../../../utils/edition';
 
 export function OceanSentinelRuntime({ onBack }: { onBack: () => void }) {
   const { i18n } = useTranslation();
@@ -80,12 +81,14 @@ export function OceanSentinelRuntime({ onBack }: { onBack: () => void }) {
     } finally { if (mounted.current) setRefreshing(false); }
   };
 
+  const fusion = isFusionEdition();
+
   return <section aria-label={copy('海洋守护中心', 'Ocean Sentinel')} className="security-dashboard space-y-6">
     <header className="flex flex-wrap items-start justify-between gap-4">
       <div className="min-w-0">
         <button type="button" onClick={onBack} className={`${settingButtonClass} mb-4`}><ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />{copy('返回安全总览', 'Back to security overview')}</button>
         <h2 ref={heading} tabIndex={-1} className="text-lg font-semibold text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">{copy('运行详情', 'Runtime details')}</h2>
-        <p className="mt-1 text-xs leading-relaxed text-ink-3">{copy('本机守护进程、模型出口脱敏与命中统计。', 'Local supervision, model egress text sanitization and hit counts.')}</p>
+        <p className="mt-1 text-xs leading-relaxed text-ink-3">{fusion ? copy('本机守护进程、模型出口脱敏与命中统计。', 'Local supervision, model egress text sanitization and hit counts.') : copy('本机守护进程与脱敏引擎运行状态。', 'Local supervision and redaction engine runtime status.')}</p>
       </div>
       <button type="button" onClick={() => void refresh()} disabled={refreshing} aria-busy={refreshing} className={settingButtonClass}><RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'motion-safe:animate-spin' : ''}`} aria-hidden="true" />{refreshing ? copy('正在刷新…', 'Refreshing…') : copy('刷新状态', 'Refresh status')}</button>
     </header>
@@ -94,7 +97,7 @@ export function OceanSentinelRuntime({ onBack }: { onBack: () => void }) {
     {!error && gateway?.state === 'faulted' && <p role="alert" className="text-xs text-down">{copy('脱敏处理失败，已拒绝发送未经脱敏的原文。', 'Sanitization failed; sending unsanitized text was refused.')}</p>}
     {refreshedAt && !error && <p role="status" className="text-xs text-ink-2">{copy('状态已更新', 'Status updated')} · {formatTime(refreshedAt)}</p>}
 
-    <SettingsSection title={copy('脱敏命中次数', 'Sanitization hits')} description={copy('本机应用 · 所有工作区。按模型出口文本的替换次数计数，重复处理会再次累计。', 'This app · All workspaces. Counts text replacements at model egress; repeated processing counts again.')}>
+    {fusion && <SettingsSection title={copy('脱敏命中次数', 'Sanitization hits')} description={copy('本机应用 · 所有工作区。按模型出口文本的替换次数计数，重复处理会再次累计。', 'This app · All workspaces. Counts text replacements at model egress; repeated processing counts again.')}>
       <dl className="security-runtime-metrics grid">
         <div className="min-w-0 px-3 py-4">
           <dt className="text-xs text-ink-2">{copy('今天', 'Today')}</dt>
@@ -115,7 +118,7 @@ export function OceanSentinelRuntime({ onBack }: { onBack: () => void }) {
         </div>
       </dl>
       <div className="flex flex-wrap items-baseline gap-2 border-t border-line-soft px-3 py-3 text-xs text-ink-3"><span>{copy('本次运行最近命中', 'Last hit this run')}</span><span>{formatTime(stats?.lastFilteredAt)}</span></div>
-    </SettingsSection>
+    </SettingsSection>}
 
     <div className="security-runtime-columns grid gap-7">
     <SettingsSection title={copy('Watchdog 守护进程', 'Watchdog supervisor')}>

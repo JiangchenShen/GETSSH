@@ -16,6 +16,7 @@ import { registerAppHandlers } from './appHandler';
 import { registerMcpHandlers } from './mcpHandler';
 import { registerAssetFolderHandlers } from './assetFolderHandler';
 import { registerLegacyImportHandlers } from './legacyImportHandler';
+import { isFusionEdition } from '../edition';
 
 /**
  * Central Registry for all Main Process IPC handlers.
@@ -47,18 +48,20 @@ export function registerAllIpcHandlers(ipcMain: Electron.IpcMain, app: Electron.
   // Window/Native OS Interactions
   registerWindowHandlers(ipcMain, getWin);
 
-  // AI Center Security Gateway
-  registerAiHandlers(ipcMain, getWin);
-
   // Workspace 2.0 Engine
   setupWorkspaceHandlers();
 
   // App-Level Settings Engine
   registerAppHandlers();
 
-  // Agentic Execution Shell & TECTONIUM Integration
-  registerAgentHandlers(ipcMain);
+  if (isFusionEdition()) {
+    // AI Center Security Gateway
+    registerAiHandlers(ipcMain, getWin);
 
-  // Model Context Protocol (MCP) Integration
-  registerMcpHandlers(ipcMain);
+    // Agentic Execution Shell & TECTONIUM Integration
+    registerAgentHandlers(ipcMain);
+
+    // Model Context Protocol (MCP) Integration
+    registerMcpHandlers(ipcMain);
+  }
 }

@@ -2,7 +2,7 @@
 
 [中文](./PLUGIN_SDK_INTERNAL_CN.md) | English
 
-> Applies to the GETSSH `3.0.0-F0A0G-PREVIEW` plugin runtime. This guide follows the current implementation and replaces the former VM-sandbox SDK documentation.
+> Applies to the GETSSH `3.0.0` plugin runtime. This guide follows the current implementation and replaces the former VM-sandbox SDK documentation.
 
 The GETSSH 3.0 SDK is a host-injected capability API, not an npm package. Backend code receives a `context` object through `activate(context)`. Plugin pages communicate with the host through `window.GETSSH`.
 

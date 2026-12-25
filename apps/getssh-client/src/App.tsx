@@ -35,6 +35,7 @@ import { IpcManager } from './components/IpcManager';
 import { StatusBar } from './components/StatusBar';
 import { SplitPane } from './components/SplitPane';
 import { findLeaf, getAvailableSplitDirection } from './utils/paneHelpers';
+import { isFusionEdition } from './utils/edition';
 import './components/WorkbenchShell.css';
 
 // Overlays
@@ -352,7 +353,7 @@ function AppMain() {
 
         {/* Overlays / Modals */}
         <CreateWorkspaceModal />
-        {isAiCenterOpen && <AiCenter />}
+        {isFusionEdition() && isAiCenterOpen && <AiCenter />}
         <UnlockVaultModal />
         <UpdateToastOverlay />
         <HostKeyVerificationModal />

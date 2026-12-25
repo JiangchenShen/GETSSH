@@ -126,7 +126,7 @@ declare global {
       exportConnectionLogs: () => Promise<boolean>;
       openAuditFolder: () => Promise<void>;
       getSentinelStatus: () => Promise<import('./types/ipc').OceanSentinelStatus>;
-      getEnvInfo: () => { electron: string, chrome: string, node: string, platform: string, arch: string };
+      getEnvInfo: () => { electron: string, chrome: string, node: string, platform: string, arch: string, edition?: 'fusion' | 'lite' };
       onFullScreenState: (cb: (state: boolean) => void) => (() => void);
       onOsFingerprint: (cb: (data: { host: string; username: string; osType: string; sessionId?: string }) => void) => (() => void);
       onSecurityLockdown: (cb: (data: { reason: string, countdown: number }) => void) => (() => void);

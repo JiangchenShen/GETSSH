@@ -2,7 +2,7 @@
 
 [English](README.md) | 中文
 
-[![版本](https://img.shields.io/badge/版本-3.0.0--preview.2-blueviolet?style=flat-square)](https://github.com/JiangchenShen/GETSSH/releases/tag/v3.0.0-preview.2)
+[![版本](https://img.shields.io/badge/版本-3.0.0-blueviolet?style=flat-square)](https://github.com/JiangchenShen/GETSSH/releases/tag/v3.0.0)
 [![Electron](https://img.shields.io/badge/Electron-44-47848F?style=flat-square&logo=electron&logoColor=white)](https://electronjs.org/)
 [![Rust](https://img.shields.io/badge/Rust-N--API-CE4A00?style=flat-square&logo=rust&logoColor=white)](https://www.rust-lang.org/)
 [![许可](https://img.shields.io/badge/许可-Apache%202.0-blue?style=flat-square)](LICENSE)
@@ -13,25 +13,25 @@ GETSSH 是一个免费、开源的 SSH 客户端，支持 macOS 和 Windows。
 - 服务器、密码和私钥加密存放在您的电脑上。
 - 需要时，可以用自己的模型密钥让 AI 帮忙排查问题。
 
-当前版本是 **3.0 预览版 2**（`3.0.0-preview.2`，2026-10-29），提供 macOS 和 Windows 的 FUSION 版本。Linux 用户请继续使用 [2.0](https://github.com/JiangchenShen/GETSSH/releases/tag/v2.0.0_R7K4S)，2.x 在 [`V2`](https://github.com/JiangchenShen/GETSSH/tree/V2) 分支上维护。
+当前版本是 **3.0.0 正式版**（版本代号 `3.0.0-VS4P5`，2026-12-25），支持 macOS 和 Windows，同时提供 **FUSION**（功能完整版，含 AI、MCP 与本地 AI 历史记录）和 **LITE**（专注终端版，保留新界面、分屏、SFTP、运维工具箱与插件，不包含 AI、MCP 和本地 AI 历史记录）。Linux 用户请继续使用 [2.0](https://github.com/JiangchenShen/GETSSH/releases/tag/v2.0.0_R7K4S)，2.x 在 [`V2`](https://github.com/JiangchenShen/GETSSH/tree/V2) 分支上维护。
 
 - 官网：<https://getssh.realmcloud.net>
-- 3.0 预览版 2 的发布说明：[docs/release-notes/v3.0.0-preview.2.md](docs/release-notes/v3.0.0-preview.2.md)。3.0 的全部功能和从 2.0 升级的办法，见 [3.0 预览版的发布说明](docs/release-notes/v3.0.0-preview.md)
+- 3.0.0 正式版发布说明：[docs/release-notes/v3.0.0.md](docs/release-notes/v3.0.0.md)。从 2.0 升级的详细迁移说明另见 [3.0 预览版发布说明](docs/release-notes/v3.0.0-preview.md)
 - 更新日志：[docs/CHANGELOG_CN.md](docs/CHANGELOG_CN.md)
 - 和 2.0 比有什么不同：见下文 [3.0 和 2.0 有什么不同](#30-和-20-有什么不同)
 
 ## 下载
 
-在 [GitHub 发布页](https://github.com/JiangchenShen/GETSSH/releases/tag/v3.0.0-preview.2)下载：
+在 [GitHub 发布页](https://github.com/JiangchenShen/GETSSH/releases/tag/v3.0.0)下载：
 
-| 系统 | 处理器 | 文件 |
-|---|---|---|
-| macOS 13 及以上 | Apple Silicon | `GETSSH-3.0.0-preview.2-arm64.dmg` |
-| macOS 13 及以上 | Intel | `GETSSH-3.0.0-preview.2.dmg` |
-| Windows 10 及以上 | x64 | `GETSSH-Setup-3.0.0-preview.2-x64.exe` |
-| Windows 10 及以上 | ARM64 | `GETSSH-Setup-3.0.0-preview.2-arm64.exe` |
+| 系统 | 处理器 | FUSION（功能完整版） | LITE（专注终端版） |
+|---|---|---|---|
+| macOS 13 及以上 | Apple Silicon | `GETSSH-3.0.0-arm64.dmg` | `GETSSH-Lite-3.0.0-arm64.dmg` |
+| macOS 13 及以上 | Intel | `GETSSH-3.0.0.dmg` | `GETSSH-Lite-3.0.0.dmg` |
+| Windows 10 及以上 | x64 | `GETSSH-Setup-3.0.0-x64.exe` | `GETSSH-Lite-Setup-3.0.0-x64.exe` |
+| Windows 10 及以上 | ARM64 | `GETSSH-Setup-3.0.0-arm64.exe` | `GETSSH-Lite-Setup-3.0.0-arm64.exe` |
 
-`SHA256SUMS.txt` 里是这几个文件的 SHA-256。
+`SHA256SUMS.txt` 里是全部 8 个文件的 SHA-256。
 
 应用没有 Apple 开发者签名，Windows 安装包也没有签名。第一次打开时：
 - macOS 13、14：在"应用程序"里右键点 GETSSH，选"打开"。
@@ -83,7 +83,7 @@ GETSSH 是一个免费、开源的 SSH 客户端，支持 macOS 和 Windows。
 - 还在用磁盘上私钥文件的服务器，那个文件的安全取决于它所在的磁盘，它也不在加密备份里。
 - 敏感信息替换只能处理认得出的内容，不能保证发给模型的文字里没有一点敏感信息。
 - 主机指纹、连接记录、界面设置（包括您填的 Google 搜索 API 密钥）、插件自己存的数据和终端录屏，不在加密数据库里，明文存在磁盘上。
-- 插件的界面页面不在上面的受限进程里：它在主窗口里一个只允许运行脚本的 iframe 中。页面的 CSP 只许加载本插件的文件，但管不到 WebRTC，页面仍能连到外部的 STUN、TURN 服务器。
+- 可见的插件界面页面目前仍运行在主窗口的沙盒 iframe 中（后续计划迁出独立 session），但已不能直接联网：CSP、`Connection-Allowlist`、页首脚本与 `disable_non_proxied_udp` 同时拦截常规请求与 WebRTC。插件的 `renderer.js` 已迁入主进程创建的独立 `WebContentsView` 和内存 session。
 - HTTP 类型的 MCP 服务器不在受限进程里，由主进程直接访问您填的地址。
 - "开发者模式"下，后端插件直接在主进程里运行，权限和 GETSSH 一样。
 
@@ -91,14 +91,13 @@ GETSSH 是一个免费、开源的 SSH 客户端，支持 macOS 和 Windows。
 
 GETSSH 没有账号，不做统计，也没有遥测。它只在这些时候联网：
 - 您打开的 SSH 和 Telnet 连接；
-- 检查新版本：启动时一次，之后每 12 小时一次，在"设置 → 关于"里点检查时也会查，访问的是 GitHub 的发布接口。Windows 上的 3.0.0-preview 后台检查收不到新版本，要在"设置 → 关于"里手动检查，3.0.0-preview.2 起已修好；
-- 您用 AI 时，访问您配置的模型服务；
-- AI 联网搜索（审批执行和自动执行模式下，默认开启）：搜索词发给公共 SearXNG 服务器（列表取自 searx.space）、DuckDuckGo 或 Bing，或者您设置的 Google、SearXNG 地址；
-- 插件和 MCP 服务器：后端插件声明以后，只能经 GETSSH 访问公网地址；本地 MCP 服务器默认不能联网，可以在它的设置里打开；HTTP MCP 服务器访问您填的地址；插件的界面页面不能直接联网，只有 WebRTC 还挡不住。
+- 检查新版本：启动时一次，之后每 12 小时一次，在"设置 → 关于"里点检查时也会查，访问的是 GitHub 的发布接口；
+- 仅 FUSION 版：您使用 AI 时访问您配置的模型服务，以及审批执行和自动执行模式下默认开启的 AI 联网搜索（发往公共 SearXNG、DuckDuckGo、Bing 或您配置的 Google / SearXNG 地址）；
+- 插件和 MCP 服务器：后端插件声明 `net:fetch` 后只能经 GETSSH 访问公网地址；FUSION 版中的本地 MCP 服务器默认不能联网（需手动授权），HTTP MCP 服务器访问您填的地址；插件页面和 `renderer.js` 不能直接联网（含 WebRTC）。
 
 ## 3.0 和 2.0 有什么不同
 
-下面对比两个发布标签：2.0 的 `v2.0.0_R7K4S` 和 3.0 预览版的 `v3.0.0-preview`。每一条都对照过这两个标签上的代码，没有照搬当时的说明文字。3.0 预览版 2 改了其中几项：插件页面不能再直接联网，Windows 的后台更新检查改查 GitHub 接口，Electron 升到 44.10.0。表里相关的几行在括号里注明了。
+下面对比两个历史发布标签：2.0 的 `v2.0.0_R7K4S` 和首个 3.0 预览版（`v3.0.0-preview`）。每一条都对照过这两个标签上的代码，没有照搬当时的说明文字。到 3.0.0 正式版为止，又新增了 LITE 版本和运维工具箱，全面封堵了插件页面的 WebRTC 外连，将 `renderer.js` 迁入主进程独立 `WebContentsView`，修好了 Windows 后台更新检查，并升级了 Electron（44.10.0）与 Rust/npm 依赖。
 
 ### 主要变化
 

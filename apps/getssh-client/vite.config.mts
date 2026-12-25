@@ -3,6 +3,55 @@ import electron from 'vite-plugin-electron'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
+const appEdition = process.env.GETSSH_EDITION?.toLowerCase() === 'lite' ? 'lite' : 'fusion'
+const isLiteBuild = !process.env.VITEST && appEdition === 'lite'
+const editionDefine = process.env.VITEST ? undefined : {
+  __GETSSH_EDITION__: JSON.stringify(appEdition),
+  __GETSSH_IS_FUSION__: JSON.stringify(appEdition !== 'lite'),
+  __GETSSH_IS_LITE__: JSON.stringify(appEdition === 'lite'),
+}
+
+const LITE_MAIN_STUBS: Record<string, string> = {
+  '/electron/main/handlers/aiHandler.ts': 'export function registerAiHandlers() {}\n',
+  '/electron/main/handlers/mcpHandler.ts': 'export function registerMcpHandlers() {}\n',
+  '/electron/main/services/AgentExecutor.ts': 'export function registerAgentHandlers() {}\n',
+  '/electron/main/services/mcp/McpManager.ts': 'export const mcpManager = { init: async () => {}, stopAll: async () => {} };\n',
+  '/electron/main/services/chatStorageManager.ts': 'export const ChatStorageManager = { init() {} };\n',
+}
+
+const LITE_RENDERER_STUBS: Record<string, string> = {
+  '/src/components/AiCenter.tsx': 'export const AiCenter = () => null;\n',
+  '/src/components/AiSettingsModal.tsx': 'export const AiSettingsModal = () => null;\n',
+  '/src/components/settings/tabs/AiIntegrationsTab.tsx': 'export const AiIntegrationsTab = () => null;\n',
+  '/src/components/command-center/CommandCenterAiChat.tsx': 'export const CommandCenterAiChat = () => null;\n',
+}
+
+/**
+ * Strips AI, MCP, and local AI history modules at bundle time for LITE builds.
+ * Inactive in FUSION builds and Vitest runs.
+ */
+function liteEditionStrip(target: 'main' | 'renderer'): Plugin {
+  const stubs = target === 'main' ? LITE_MAIN_STUBS : LITE_RENDERER_STUBS
+  return {
+    name: `getssh-lite-strip-${target}`,
+    enforce: 'pre',
+    async resolveId(source, importer, options) {
+      if (!isLiteBuild) return null
+      const resolved = await this.resolve(source, importer, { ...options, skipSelf: true })
+      if (!resolved) return null
+      const normalized = resolved.id.replace(/\\/g, '/')
+      for (const suffix of Object.keys(stubs)) {
+        if (normalized.endsWith(suffix)) return `\0lite-stub:${suffix}`
+      }
+      return null
+    },
+    load(id) {
+      if (!isLiteBuild || !id.startsWith('\0lite-stub:')) return null
+      return stubs[id.slice('\0lite-stub:'.length)] ?? null
+    },
+  }
+}
+
 // Node looks up the nearest package.json of every CommonJS entry to learn its module type. The
 // sandboxed plugin worker may read only its own directory, and since Node 24.21 (Electron 44) an
 // unreadable parent package.json is fatal, so the worker's directory carries its own.
@@ -17,6 +66,7 @@ function workerPackageScope(): Plugin {
 
 export default defineConfig({
   base: './',
+  define: editionDefine,
   build: {
     chunkSizeWarningLimit: 2000,
     // dist/.vite/license.md: the licenses of the bundled dependencies, for THIRD_PARTY_NOTICES.txt
@@ -43,6 +93,7 @@ export default defineConfig({
     ],
   },
   plugins: [
+    liteEditionStrip('renderer'),
     tailwindcss(),
     react(),
     electron([
@@ -54,6 +105,7 @@ export default defineConfig({
           'plugin-page-protocol': 'electron/main/services/plugin/pluginPageProtocol.ts',
         },
         vite: {
+          define: editionDefine,
           build: {
             minify: true,
             license: true,
@@ -62,7 +114,7 @@ export default defineConfig({
             },
             outDir: 'dist-electron/main',
           },
-          plugins: [workerPackageScope()],
+          plugins: [liteEditionStrip('main'), workerPackageScope()],
         },
       },
       {
@@ -71,6 +123,7 @@ export default defineConfig({
           options.reload()
         },
         vite: {
+          define: editionDefine,
           build: {
             minify: true,
             license: true,

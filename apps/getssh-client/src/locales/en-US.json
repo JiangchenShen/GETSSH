@@ -599,6 +599,7 @@
       "version": "Version {{version}}",
       "codename": "Product codename",
       "previewProgram": "Preview Program",
+      "stableProgram": "Stable",
       "author": "Author: RealmCloud Open Source Lab. BY RIESILING",
       "license": "License: Apache License 2.0",
       "poweredBy": "Powered by",

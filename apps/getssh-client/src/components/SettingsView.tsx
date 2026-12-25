@@ -11,6 +11,7 @@ import { AboutTab } from './settings/tabs/AboutTab';
 import { SecurityTab } from './settings/tabs/SecurityTab';
 import { AiIntegrationsTab } from './settings/tabs/AiIntegrationsTab';
 import { ManagementHeader } from './ManagementSurface';
+import { isFusionEdition } from '../utils/edition';
 
 export type SettingsTab = 'System' | 'Appearance' | 'Terminal' | 'SSH' | 'AI' | 'Security' | 'Audit' | 'About';
 
@@ -42,17 +43,19 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ settingsActiveTab, s
     setSettingsActiveTab(history.current[nextIndex]);
   };
 
+  const fusion = isFusionEdition();
   const nav = [
     { id: 'System' as const, title: label('通用', 'General'), icon: Settings2, group: label('应用', 'App'), intro: label('语言、快捷键与应用行为。', 'Language, shortcuts and app behavior.') },
     { id: 'Appearance' as const, title: label('外观', 'Appearance'), icon: Monitor, group: '', intro: label('浅色、深色与导航透明度。', 'Light and dark appearance, and navigation transparency.') },
     { id: 'Terminal' as const, title: label('终端', 'Terminal'), icon: TerminalSquare, group: '', intro: label('字体、配色与输入行为。', 'Typography, colors and input behavior.') },
     { id: 'SSH' as const, title: label('连接与传输', 'Connections & Transfer'), icon: Network, group: '', intro: label('SSH 默认值、代理、传输与初始化脚本。', 'SSH defaults, proxy, transfers and connection scripts.') },
-    { id: 'AI' as const, title: label('AI 与集成', 'AI & Integrations'), icon: Sparkles, group: label('能力', 'Capabilities'), intro: label('模型连接、网页搜索与 MCP。', 'Model connections, web search and MCP.') },
-    { id: 'Security' as const, title: t('settings.secureCenter'), icon: ShieldCheck, group: '', intro: label('保护配置、守护进程与脱敏运行状态。', 'Protection settings, supervisor and redaction runtime status.') },
+    ...(fusion ? [{ id: 'AI' as const, title: label('AI 与集成', 'AI & Integrations'), icon: Sparkles, group: label('能力', 'Capabilities'), intro: label('模型连接、网页搜索与 MCP。', 'Model connections, web search and MCP.') }] : []),
+    { id: 'Security' as const, title: t('settings.secureCenter'), icon: ShieldCheck, group: fusion ? '' : label('能力', 'Capabilities'), intro: label('保护配置、守护进程与脱敏运行状态。', 'Protection settings, supervisor and redaction runtime status.') },
     { id: 'Audit' as const, title: label('数据与日志', 'Data & Logs'), icon: Archive, group: '', intro: label('会话记录、录屏与导出。', 'Session records, recordings and export.') },
     { id: 'About' as const, title: label('关于', 'About'), icon: Info, group: label('其他', 'Other'), intro: label('版本、更新与法律信息。', 'Version, updates and legal information.') },
   ];
-  const page = nav.find(item => item.id === settingsActiveTab) ?? nav[0];
+  const activeTab: SettingsTab = !fusion && settingsActiveTab === 'AI' ? 'System' : settingsActiveTab;
+  const page = nav.find(item => item.id === activeTab) ?? nav[0];
 
   return (
     <div className="center-workbench management-center h-full w-full bg-bg text-ink" data-glass={glass ? 'true' : 'false'}>
@@ -66,7 +69,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ settingsActiveTab, s
               <button
                 type="button"
                 onClick={() => setSettingsActiveTab(id)}
-                aria-current={settingsActiveTab === id ? 'page' : undefined}
+                aria-current={activeTab === id ? 'page' : undefined}
                 title={title}
                 className="management-nav-item"
               >
@@ -86,15 +89,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ settingsActiveTab, s
             {onClose && <button type="button" onClick={onClose} aria-label={label('关闭设置', 'Close settings')} className="management-icon-button"><X className="h-4 w-4" /></button>}
           </>} />
 
-          <div key={settingsActiveTab} className="ui-section-enter">
-            {settingsActiveTab === 'System' && <SystemTab />}
-            {settingsActiveTab === 'Appearance' && <AppearanceTab />}
-            {settingsActiveTab === 'Terminal' && <TerminalTab />}
-            {settingsActiveTab === 'SSH' && <SSHTab />}
-            {settingsActiveTab === 'AI' && <AiIntegrationsTab />}
-            {settingsActiveTab === 'Security' && <SecurityTab />}
-            {settingsActiveTab === 'Audit' && <AuditTab />}
-            {settingsActiveTab === 'About' && <AboutTab />}
+          <div key={activeTab} className="ui-section-enter">
+            {activeTab === 'System' && <SystemTab />}
+            {activeTab === 'Appearance' && <AppearanceTab />}
+            {activeTab === 'Terminal' && <TerminalTab />}
+            {activeTab === 'SSH' && <SSHTab />}
+            {fusion && activeTab === 'AI' && <AiIntegrationsTab />}
+            {activeTab === 'Security' && <SecurityTab />}
+            {activeTab === 'Audit' && <AuditTab />}
+            {activeTab === 'About' && <AboutTab />}
           </div>
         </div>
       </main>

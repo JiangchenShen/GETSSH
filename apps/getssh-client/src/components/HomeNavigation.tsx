@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useAppStore } from '../store/appStore';
 import type { CenterType } from '../store/sessionStore';
 import { WorkspaceSentinel } from './WorkspaceSentinel';
+import { isFusionEdition } from '../utils/edition';
 import './HomeNavigation.css';
 
 interface HomeNavigationProps {
@@ -33,7 +34,7 @@ export function HomeNavigation({ onHome, onHosts, hostsOpen, poll }: HomeNavigat
           <Server size={19} aria-hidden="true" /><span>{t('welcome.home.navigation.hosts', 'Hosts')}</span>
         </button>
         <div className="home-navigation-tools">
-          {centers.map(({ type, label, Icon }) => {
+          {centers.filter(({ type }) => type !== 'ai' || isFusionEdition()).map(({ type, label, Icon }) => {
             const title = t(label);
             return (
               <button type="button" key={type} className="home-navigation-item" onClick={() => {

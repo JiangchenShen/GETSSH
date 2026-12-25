@@ -1,6 +1,9 @@
 import { contextBridge, ipcRenderer, IpcRendererEvent, webUtils } from 'electron'
 import type { SysmonData, OsFingerprintData, HostVerificationData, BackendConfig, ExportPayload, ImportPayload, SshConnectConfig, TerminalOutputBatch } from '../../src/types/ipc'
 import type { ToolboxRequest } from '../../src/types/toolbox'
+import { getAppEdition, isFusionEdition } from '../main/edition'
+
+const FUSION_PRELOAD = typeof __GETSSH_IS_FUSION__ === 'boolean' ? __GETSSH_IS_FUSION__ : isFusionEdition()
 
 contextBridge.exposeInMainWorld('electronAPI', {
   selectFile: () => ipcRenderer.invoke('select-file'),
@@ -147,7 +150,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
     chrome: process.versions.chrome,
     node: process.versions.node,
     platform: process.platform,
-    arch: process.arch
+    arch: process.arch,
+    edition: getAppEdition(),
   }),
   onFullScreenState: (callback: (isFullScreen: boolean) => void) => {
     const listener = (_event: IpcRendererEvent, isFullScreen: boolean) => callback(isFullScreen);
@@ -226,37 +230,39 @@ contextBridge.exposeInMainWorld('electronAPI', {
   windowGetTornIdentity: () => ipcRenderer.invoke('window:get-torn-identity'),
   windowTearIn: () => ipcRenderer.invoke('window:tear-in'),
 
-  // AI Center Gateway
-  ai: {
-    invokePrivileged: (payload: any) => ipcRenderer.invoke('ai-privileged-invoke', payload),
-    getModels: (payload: { endpoint?: string, apiKey?: string, provider?: string }) => ipcRenderer.invoke('ai-get-models', payload),
-    saveApiKey: (apiKey: string, provider?: string) => ipcRenderer.invoke('ai-save-api-key', apiKey, provider),
-    deleteApiKey: (provider?: string) => ipcRenderer.invoke('ai-delete-api-key', provider),
-    clearHistory: (workspaceId: string) => ipcRenderer.invoke('clear-ai-history', workspaceId),
-    onStreamChunk: (requestId: string, callback: (payload: { chunk: string, isDone: boolean, error?: string }) => void) => {
-      const listener = (_event: IpcRendererEvent, payload: { chunk: string, isDone: boolean, error?: string }) => callback(payload);
-      ipcRenderer.on(`ai-stream-chunk-${requestId}`, listener);
-      return () => ipcRenderer.removeListener(`ai-stream-chunk-${requestId}`, listener);
+  // AI Center Gateway (FUSION edition only)
+  ...(FUSION_PRELOAD ? {
+    ai: {
+      invokePrivileged: (payload: any) => ipcRenderer.invoke('ai-privileged-invoke', payload),
+      getModels: (payload: { endpoint?: string, apiKey?: string, provider?: string }) => ipcRenderer.invoke('ai-get-models', payload),
+      saveApiKey: (apiKey: string, provider?: string) => ipcRenderer.invoke('ai-save-api-key', apiKey, provider),
+      deleteApiKey: (provider?: string) => ipcRenderer.invoke('ai-delete-api-key', provider),
+      clearHistory: (workspaceId: string) => ipcRenderer.invoke('clear-ai-history', workspaceId),
+      onStreamChunk: (requestId: string, callback: (payload: { chunk: string, isDone: boolean, error?: string }) => void) => {
+        const listener = (_event: IpcRendererEvent, payload: { chunk: string, isDone: boolean, error?: string }) => callback(payload);
+        ipcRenderer.on(`ai-stream-chunk-${requestId}`, listener);
+        return () => ipcRenderer.removeListener(`ai-stream-chunk-${requestId}`, listener);
+      },
+      onAgentApprovalRequest: (callback: (payload: { requestId: string, streamRequestId: string, command: string }) => void) => {
+        const listener = (_event: IpcRendererEvent, payload: { requestId: string, streamRequestId: string, command: string }) => callback(payload);
+        ipcRenderer.on(`ai-agent-approval-request`, listener);
+        return () => ipcRenderer.removeListener(`ai-agent-approval-request`, listener);
+      },
+      onAgentGlobalAction: (callback: (payload: { type: string, target: string, execute?: string }) => void) => {
+        const listener = (_event: IpcRendererEvent, payload: { type: string, target: string, execute?: string }) => callback(payload);
+        ipcRenderer.on(`ai-agent-global-action`, listener);
+        return () => ipcRenderer.removeListener(`ai-agent-global-action`, listener);
+      },
+      listSessions: (limit?: number, cursor?: string | null) => ipcRenderer.invoke('ai-list-sessions', limit, cursor),
+      getMessages: (sessionId: string, limit?: number, before?: string | null) => ipcRenderer.invoke('ai-get-messages', sessionId, limit, before),
+      createSession: (id: string, title: string, timestamp: number) => ipcRenderer.invoke('ai-create-session', id, title, timestamp),
+      saveMessage: (msg: any) => ipcRenderer.invoke('ai-save-message', msg),
+      deleteSession: (id: string) => ipcRenderer.invoke('ai-delete-session', id),
+      updateSessionTitle: (id: string, title: string) => ipcRenderer.invoke('ai-update-session-title', id, title),
+      approveAgentAction: (requestId: string, approved: boolean) => ipcRenderer.send('ai-agent-approve', requestId, approved),
+      testSearch: (config: any) => ipcRenderer.invoke('ai-test-search', config)
     },
-    onAgentApprovalRequest: (callback: (payload: { requestId: string, streamRequestId: string, command: string }) => void) => {
-      const listener = (_event: IpcRendererEvent, payload: { requestId: string, streamRequestId: string, command: string }) => callback(payload);
-      ipcRenderer.on(`ai-agent-approval-request`, listener);
-      return () => ipcRenderer.removeListener(`ai-agent-approval-request`, listener);
-    },
-    onAgentGlobalAction: (callback: (payload: { type: string, target: string, execute?: string }) => void) => {
-      const listener = (_event: IpcRendererEvent, payload: { type: string, target: string, execute?: string }) => callback(payload);
-      ipcRenderer.on(`ai-agent-global-action`, listener);
-      return () => ipcRenderer.removeListener(`ai-agent-global-action`, listener);
-    },
-    listSessions: (limit?: number, cursor?: string | null) => ipcRenderer.invoke('ai-list-sessions', limit, cursor),
-    getMessages: (sessionId: string, limit?: number, before?: string | null) => ipcRenderer.invoke('ai-get-messages', sessionId, limit, before),
-    createSession: (id: string, title: string, timestamp: number) => ipcRenderer.invoke('ai-create-session', id, title, timestamp),
-    saveMessage: (msg: any) => ipcRenderer.invoke('ai-save-message', msg),
-    deleteSession: (id: string) => ipcRenderer.invoke('ai-delete-session', id),
-    updateSessionTitle: (id: string, title: string) => ipcRenderer.invoke('ai-update-session-title', id, title),
-    approveAgentAction: (requestId: string, approved: boolean) => ipcRenderer.send('ai-agent-approve', requestId, approved),
-    testSearch: (config: any) => ipcRenderer.invoke('ai-test-search', config)
-  },
+  } : {}),
   
   // Workspace 2.0 API
   workspace: {
@@ -333,23 +339,24 @@ contextBridge.exposeInMainWorld('electronAPI', {
     },
   },
 
-  // Model Context Protocol (MCP) API
-  mcp: {
-    getServers: () => ipcRenderer.invoke('mcp:get-servers'),
-    addServer: (config: any) => ipcRenderer.invoke('mcp:add-server', config),
-    updateServer: (id: string, updates: any) => ipcRenderer.invoke('mcp:update-server', { id, updates }),
-    removeServer: (id: string) => ipcRenderer.invoke('mcp:remove-server', id),
-    restartServer: (id: string) => ipcRenderer.invoke('mcp:restart-server', id),
-    getResources: () => ipcRenderer.invoke('mcp:get-resources'),
-    readResource: (serverId: string, uri: string) => ipcRenderer.invoke('mcp:read-resource', { serverId, uri }),
-    getPrompts: () => ipcRenderer.invoke('mcp:get-prompts'),
-    getPrompt: (serverId: string, name: string, args?: Record<string, string>) => ipcRenderer.invoke('mcp:get-prompt', { serverId, name, args })
-  },
+  // Model Context Protocol (MCP) & Agentic Execution API (FUSION edition only)
+  ...(FUSION_PRELOAD ? {
+    mcp: {
+      getServers: () => ipcRenderer.invoke('mcp:get-servers'),
+      addServer: (config: any) => ipcRenderer.invoke('mcp:add-server', config),
+      updateServer: (id: string, updates: any) => ipcRenderer.invoke('mcp:update-server', { id, updates }),
+      removeServer: (id: string) => ipcRenderer.invoke('mcp:remove-server', id),
+      restartServer: (id: string) => ipcRenderer.invoke('mcp:restart-server', id),
+      getResources: () => ipcRenderer.invoke('mcp:get-resources'),
+      readResource: (serverId: string, uri: string) => ipcRenderer.invoke('mcp:read-resource', { serverId, uri }),
+      getPrompts: () => ipcRenderer.invoke('mcp:get-prompts'),
+      getPrompt: (serverId: string, name: string, args?: Record<string, string>) => ipcRenderer.invoke('mcp:get-prompt', { serverId, name, args })
+    },
 
-  // Agentic Execution Shell API
-  onAgentPropose: (callback: (payload: { id: string, intent: string, command: string, riskLevel: 'low' | 'medium' | 'high' }) => void) => {
-    const listener = (_event: IpcRendererEvent, payload: any) => callback(payload);
-    ipcRenderer.on('app:agent-propose', listener);
-    return () => ipcRenderer.removeListener('app:agent-propose', listener);
-  }
+    onAgentPropose: (callback: (payload: { id: string, intent: string, command: string, riskLevel: 'low' | 'medium' | 'high' }) => void) => {
+      const listener = (_event: IpcRendererEvent, payload: any) => callback(payload);
+      ipcRenderer.on('app:agent-propose', listener);
+      return () => ipcRenderer.removeListener('app:agent-propose', listener);
+    },
+  } : {}),
 })

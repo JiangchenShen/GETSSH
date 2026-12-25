@@ -3,6 +3,7 @@ import { ArrowUpRight } from 'lucide-react';
 import { Trans, useTranslation } from 'react-i18next';
 import { useAppStore } from '../../../store/appStore';
 import { build as buildConfig, getsshRelease, version as appVersion } from '../../../../package.json';
+import { isLiteEdition } from '../../../utils/edition';
 import logoSrc from '../../../assets/logo.png';
 import { SettingsRow, SettingsSection, settingButtonClass } from '../SettingsControls';
 
@@ -16,7 +17,17 @@ export const AboutTab: React.FC = () => {
   const architecture = env?.arch === 'arm64' ? 'ARM64' : env?.arch === 'x64' ? 'x86_64' : env?.arch || '—';
   const languagePath = language?.startsWith('zh') ? 'zh' : 'en';
   const releaseVersion = appVersion.split('-')[0];
-  const releaseProgram = getsshRelease.program === 'preview' ? t('about.previewProgram') : getsshRelease.program;
+  const releaseBuild = 'build' in getsshRelease && typeof getsshRelease.build === 'string' && getsshRelease.build.trim()
+    ? getsshRelease.build.trim()
+    : appVersion;
+  const releaseEdition = isLiteEdition() ? 'LITE' : getsshRelease.edition;
+  const releaseStage = getsshRelease.stage.trim().toUpperCase();
+  const releaseHeading = [buildConfig.productName, 'V', releaseVersion, releaseStage].filter(Boolean).join(' ');
+  const releaseProgram = getsshRelease.program === 'preview'
+    ? t('about.previewProgram')
+    : getsshRelease.program === 'stable'
+      ? t('about.stableProgram')
+      : getsshRelease.program;
 
   const checkForUpdates = async () => {
     setCheckingUpdate(true);
@@ -41,14 +52,14 @@ export const AboutTab: React.FC = () => {
     <div className="flex items-center gap-4">
       <img src={logoSrc} alt="" className="h-14 w-14 object-contain" />
       <div className="min-w-0">
-        <h2 className="break-words text-lg font-semibold text-ink">{buildConfig.productName} V {releaseVersion} {getsshRelease.stage.toUpperCase()}</h2>
-        <p className="mt-1 text-xs text-ink-3">{getsshRelease.edition} · {releaseProgram}</p>
+        <h2 className="break-words text-lg font-semibold text-ink">{releaseHeading}</h2>
+        <p className="mt-1 text-xs text-ink-3">{[releaseEdition, releaseProgram].filter(Boolean).join(' · ')}</p>
       </div>
     </div>
 
     <SettingsSection title={t('about.versionCore')}>
       <SettingsRow label={t('about.codename')}><span className="font-mono text-xs text-ink-2">THUNDERSTORM</span></SettingsRow>
-      <SettingsRow label={t('settings.version')}><span className="font-mono text-xs text-ink-2">{appVersion}</span></SettingsRow>
+      <SettingsRow label={t('settings.version')}><span className="font-mono text-xs text-ink-2">{releaseBuild}</span></SettingsRow>
       <SettingsRow label={t('about.envElectron')}><span className="font-mono text-xs text-ink-2">{env?.electron || '—'}</span></SettingsRow>
       <SettingsRow label={t('about.envChrome')}><span className="font-mono text-xs text-ink-2">{env?.chrome || '—'}</span></SettingsRow>
       <SettingsRow label={t('about.envNode')}><span className="font-mono text-xs text-ink-2">{env?.node || '—'}</span></SettingsRow>

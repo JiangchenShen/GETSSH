@@ -130,9 +130,16 @@ function runApp() {
       `Packaged GETSSH architecture mismatch: expected ${process.platform}/${process.arch}, got ${reported.platform}/${reported.arch}`
     );
   }
+  const expectedEdition = process.env.GETSSH_EDITION?.toLowerCase() === 'lite' ? 'lite'
+    : process.env.GETSSH_EDITION?.toLowerCase() === 'fusion' ? 'fusion' : null;
+  if (expectedEdition && reported.edition !== expectedEdition) {
+    throw new Error(
+      `Packaged GETSSH edition mismatch: expected ${expectedEdition}, got ${reported.edition ?? 'unknown'}`
+    );
+  }
 
   console.log(
-    `Packaged GETSSH startup smoke passed on ${reported.platform}/${reported.arch} ` +
+    `Packaged GETSSH (${(reported.edition || 'fusion').toUpperCase()}) startup smoke passed on ${reported.platform}/${reported.arch} ` +
     `(Electron ${reported.electron}; ${reported.modules.length} native/runtime modules: ${reported.modules.join(', ')}).`
   );
 })().catch(error => {

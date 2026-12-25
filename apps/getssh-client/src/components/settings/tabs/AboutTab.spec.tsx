@@ -18,6 +18,7 @@ vi.mock('../../../store/appStore', () => ({
 }));
 
 import { AboutTab } from './AboutTab';
+import { __setEditionForTests } from '../../../utils/edition';
 
 let root: Root;
 let container: HTMLDivElement;
@@ -27,6 +28,7 @@ const checkForUpdates = vi.fn();
 
 beforeEach(async () => {
   vi.clearAllMocks();
+  __setEditionForTests(null);
   mocks.language = 'en-US';
   translation = createInstance();
   await translation.use(initReactI18next).init({
@@ -45,6 +47,7 @@ beforeEach(async () => {
   root = createRoot(container);
 });
 afterEach(async () => {
+  __setEditionForTests(null);
   await act(async () => root.unmount());
   container.remove();
   vi.restoreAllMocks();
@@ -106,5 +109,14 @@ describe('About release metadata', () => {
     ]);
     await act(async () => rows[3].querySelector<HTMLButtonElement>('button')!.click());
     expect(openExternal).toHaveBeenCalledExactlyOnceWith(`https://getssh.realmcloud.net/${path}/legal/licenses#misans`);
+  });
+
+  it('shows LITE edition identity when compiled for LITE', async () => {
+    __setEditionForTests('lite');
+    mocks.language = 'zh-CN';
+    await translation.changeLanguage('zh-CN');
+    await render();
+    expect(container.textContent).toContain('LITE · 预览版计划');
+    expect(container.textContent).not.toContain('FUSION');
   });
 });

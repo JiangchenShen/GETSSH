@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Terminal, Sparkles, Layers, Blocks, Settings } from 'lucide-react';
 import { useAppStore } from '../store/appStore';
 import { WorkspaceSentinel } from './WorkspaceSentinel';
+import { isFusionEdition } from '../utils/edition';
 
 /**
  * 底部状态条。
@@ -54,11 +55,13 @@ export const StatusBar: React.FC<{ pollSentinel?: boolean }> = ({ pollSentinel }
         onClick={() => setIsCommandCenterOpen(true)}
       />
       <span className="workbench-footer-spacer" aria-hidden="true" />
-      <BItem
-        icon={<Sparkles className={ico} />}
-        label={t('statusBar.ai')}
-        onClick={() => openCenter('ai', t('statusBar.ai'))}
-      />
+      {isFusionEdition() && (
+        <BItem
+          icon={<Sparkles className={ico} />}
+          label={t('statusBar.ai')}
+          onClick={() => openCenter('ai', t('statusBar.ai'))}
+        />
+      )}
       <BItem
         icon={<Layers className={ico} />}
         label={t('statusBar.workspace')}

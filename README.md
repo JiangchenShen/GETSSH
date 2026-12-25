@@ -2,7 +2,7 @@
 
 English | [中文](README_CN.md)
 
-[![Version](https://img.shields.io/badge/version-3.0.0--preview.2-blueviolet?style=flat-square)](https://github.com/JiangchenShen/GETSSH/releases/tag/v3.0.0-preview.2)
+[![Version](https://img.shields.io/badge/version-3.0.0-blueviolet?style=flat-square)](https://github.com/JiangchenShen/GETSSH/releases/tag/v3.0.0)
 [![Electron](https://img.shields.io/badge/Electron-44-47848F?style=flat-square&logo=electron&logoColor=white)](https://electronjs.org/)
 [![Rust](https://img.shields.io/badge/Rust-N--API-CE4A00?style=flat-square&logo=rust&logoColor=white)](https://www.rust-lang.org/)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue?style=flat-square)](LICENSE)
@@ -13,25 +13,25 @@ GETSSH is a free, open-source SSH client for macOS and Windows.
 - Servers, passwords and private keys are stored encrypted on your computer.
 - When you want it, AI helps troubleshoot, using your own model key.
 
-The current version is the **3.0 Preview 2** (`3.0.0-preview.2`, 2026-10-29), the FUSION edition for macOS and Windows. On Linux, please keep using [2.0](https://github.com/JiangchenShen/GETSSH/releases/tag/v2.0.0_R7K4S); 2.x is maintained on the [`V2`](https://github.com/JiangchenShen/GETSSH/tree/V2) branch.
+The current version is **3.0.0** (`3.0.0-VS4P5`, 2026-12-25) for macOS and Windows, available in two editions: **FUSION** (full feature set with AI, MCP and local AI history) and **LITE** (terminal-focused, keeping the new UI, split panes, SFTP, Operations Toolbox and plugins without AI, MCP or local AI history). On Linux, please keep using [2.0](https://github.com/JiangchenShen/GETSSH/releases/tag/v2.0.0_R7K4S); 2.x is maintained on the [`V2`](https://github.com/JiangchenShen/GETSSH/tree/V2) branch.
 
 - Website: <https://getssh.realmcloud.net>
-- Release notes for the 3.0 Preview 2: [docs/release-notes/v3.0.0-preview.2.md](docs/release-notes/v3.0.0-preview.2.md). Everything 3.0 offers, and how to upgrade from 2.0, is in the [3.0 preview release notes](docs/release-notes/v3.0.0-preview.md)
+- Release notes for 3.0.0: [docs/release-notes/v3.0.0.md](docs/release-notes/v3.0.0.md). Upgrade details from 2.0 are also in the [3.0 preview release notes](docs/release-notes/v3.0.0-preview.md)
 - Changelog: [docs/CHANGELOG_EN.md](docs/CHANGELOG_EN.md)
 - How 3.0 differs from 2.0: [What changed since 2.0](#what-changed-since-20) below
 
 ## Download
 
-From the [GitHub release](https://github.com/JiangchenShen/GETSSH/releases/tag/v3.0.0-preview.2):
+From the [GitHub release](https://github.com/JiangchenShen/GETSSH/releases/tag/v3.0.0):
 
-| System | Processor | File |
-|---|---|---|
-| macOS 13 or later | Apple Silicon | `GETSSH-3.0.0-preview.2-arm64.dmg` |
-| macOS 13 or later | Intel | `GETSSH-3.0.0-preview.2.dmg` |
-| Windows 10 or later | x64 | `GETSSH-Setup-3.0.0-preview.2-x64.exe` |
-| Windows 10 or later | ARM64 | `GETSSH-Setup-3.0.0-preview.2-arm64.exe` |
+| System | Processor | FUSION (Full) | LITE (Terminal-focused) |
+|---|---|---|---|
+| macOS 13 or later | Apple Silicon | `GETSSH-3.0.0-arm64.dmg` | `GETSSH-Lite-3.0.0-arm64.dmg` |
+| macOS 13 or later | Intel | `GETSSH-3.0.0.dmg` | `GETSSH-Lite-3.0.0.dmg` |
+| Windows 10 or later | x64 | `GETSSH-Setup-3.0.0-x64.exe` | `GETSSH-Lite-Setup-3.0.0-x64.exe` |
+| Windows 10 or later | ARM64 | `GETSSH-Setup-3.0.0-arm64.exe` | `GETSSH-Lite-Setup-3.0.0-arm64.exe` |
 
-`SHA256SUMS.txt` lists the SHA-256 of these files.
+`SHA256SUMS.txt` lists the SHA-256 of all eight files.
 
 The app is not signed with an Apple Developer ID, and the Windows installer is not signed. On first launch:
 - macOS 13 and 14: in Applications, right-click GETSSH and choose Open.
@@ -83,7 +83,7 @@ Upgrading from 2.0, the first launch imports the 2.0 servers and plugin data; th
 - A key file a server still reads from disk is only as safe as that disk, and it is not in encrypted backups.
 - Replacing sensitive values only covers what can be recognised; it cannot guarantee that no sensitive text reaches the model.
 - Host fingerprints, connection history, interface settings (including a Google search API key if you enter one), plugins' own storage and terminal recordings are not in the encrypted databases; they are stored on disk unencrypted.
-- Plugin pages, a plugin's own interface, are not confined this way: they run in an iframe of the main window that allows scripts. Their CSP lets them load only their own plugin's files, but it does not cover WebRTC, so a page can still reach external STUN and TURN servers.
+- Visible plugin pages still run in a sandboxed iframe of the main window rather than a separate session (planned next), though they cannot go online directly: their CSP, `Connection-Allowlist`, top-of-page guard and `disable_non_proxied_udp` block both normal requests and WebRTC. Each plugin's `renderer.js` already runs in its own main-process `WebContentsView` and in-memory session.
 - HTTP MCP servers do not run in a confined process; the main process connects to the address you enter.
 - In Developer mode, backend plugins run in the main process with the same rights as GETSSH.
 
@@ -91,14 +91,13 @@ Upgrading from 2.0, the first launch imports the 2.0 servers and plugin data; th
 
 GETSSH has no accounts, analytics or telemetry. It goes online only for:
 - the SSH and Telnet connections you open;
-- checking for a new version: at launch, every 12 hours, and when you click Check in Settings → About, from the GitHub releases API. In 3.0.0-preview the Windows background check does not find new versions, so use the check in Settings → About; 3.0.0-preview.2 fixes this;
-- the model service you configure, when you use AI;
-- AI web searches (in Approval required and Automatic execution, on by default): queries go to public SearXNG servers (the list comes from searx.space), DuckDuckGo or Bing, or to the Google or SearXNG address you set;
-- plugins and MCP servers: a backend plugin, once it declares it, reaches public addresses only through GETSSH; local MCP servers have no network unless you allow it in their settings; HTTP MCP servers connect to the address you enter; plugin pages cannot go online directly, except over WebRTC, which is not blocked yet.
+- checking for a new version: at launch, every 12 hours, and when you click Check in Settings → About, from the GitHub releases API;
+- in FUSION only: the model service you configure when you use AI, and AI web searches (in Approval required and Automatic execution, on by default) to public SearXNG servers (listed on searx.space), DuckDuckGo or Bing, or your configured Google/SearXNG endpoint;
+- plugins and MCP servers: a backend plugin, once it declares `net:fetch`, reaches public addresses only through GETSSH; in FUSION, local MCP servers have no network unless you allow it in their settings and HTTP MCP servers connect to the address you enter; plugin pages and `renderer.js` cannot go online directly (including over WebRTC).
 
 ## What changed since 2.0
 
-This compares two release tags: 2.0's `v2.0.0_R7K4S` and the 3.0 preview's `v3.0.0-preview`. Every item was checked against the code at those two tags, not taken from the release notes of the time. 3.0 Preview 2 changes a few of them: plugin pages no longer go online directly, the Windows background update check asks the GitHub API, and Electron is at 44.10.0. The rows concerned say so in brackets.
+This compares two historical release tags: 2.0's `v2.0.0_R7K4S` and the first 3.0 preview (`v3.0.0-preview`). Every item was checked against the code at those two tags, not taken from the release notes of the time. Later 3.0.0 updates added the LITE edition, blocked WebRTC on plugin pages, moved `renderer.js` into isolated main-process `WebContentsView`s, added the Operations Toolbox, fixed the Windows background update check, and updated Electron (44.10.0), Rust crates and npm dependencies.
 
 ### The main changes
 
