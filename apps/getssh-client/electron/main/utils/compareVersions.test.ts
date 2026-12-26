@@ -19,6 +19,9 @@ describe('compareVersions', () => {
   it('compares the release numbers first and ignores build labels', () => {
     expect(compareVersions('v3.0.0-preview', 'v2.0.0_R7K4S')).toBe(1);
     expect(compareVersions('v2.0.0_R7K4S', '2.0.0')).toBe(0);
+    expect(compareVersions('v3.0.0_VS4P5', '3.0.0-preview.2')).toBe(1);
+    expect(compareVersions('3.0.0-preview.2', 'v3.0.0_VS4P5')).toBe(-1);
+    expect(compareVersions('v3.0.0_VS4P5', '3.0.0')).toBe(0);
     expect(compareVersions('3.0.1', '3.0.0')).toBe(1);
     expect(compareVersions('3.1.0', '3.0.9')).toBe(1);
     expect(compareVersions('2.9.0', '3.0.0-preview')).toBe(-1);

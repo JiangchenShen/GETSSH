@@ -6,9 +6,9 @@ All notable changes to this project will be documented in this file. The project
 
 ---
 
-## [3.0.0] - 2026-12-25 (`3.0.0-VS4P5`)
+## [3.0.0] - 2026-12-26 (`3.0.0-VS4P5`)
 
-GETSSH 3.0 stable release (build `3.0.0-VS4P5`) in two editions — **FUSION** (full feature set) and **LITE** (terminal-focused) — for macOS 13+ and Windows 10+ (8 installers total). Release notes: [release-notes/v3.0.0.md](release-notes/v3.0.0.md).
+GETSSH 3.0 stable release (build `3.0.0-VS4P5`) in two editions — **FUSION** (full feature set) and **LITE** (terminal-focused) — for macOS 13+ and Windows 10+ (8 installers total). Release notes: [release-notes/v3.0.0_VS4P5.md](release-notes/v3.0.0_VS4P5.md).
 
 ### Added
 

@@ -2,7 +2,7 @@
 
 [English](README.md) | 中文
 
-[![版本](https://img.shields.io/badge/版本-3.0.0-blueviolet?style=flat-square)](https://github.com/JiangchenShen/GETSSH/releases/tag/v3.0.0)
+[![版本](https://img.shields.io/badge/版本-3.0.0-blueviolet?style=flat-square)](https://github.com/JiangchenShen/GETSSH/releases/tag/v3.0.0_VS4P5)
 [![Electron](https://img.shields.io/badge/Electron-44-47848F?style=flat-square&logo=electron&logoColor=white)](https://electronjs.org/)
 [![Rust](https://img.shields.io/badge/Rust-N--API-CE4A00?style=flat-square&logo=rust&logoColor=white)](https://www.rust-lang.org/)
 [![许可](https://img.shields.io/badge/许可-Apache%202.0-blue?style=flat-square)](LICENSE)
@@ -13,16 +13,16 @@ GETSSH 是一个免费、开源的 SSH 客户端，支持 macOS 和 Windows。
 - 服务器、密码和私钥加密存放在您的电脑上。
 - 需要时，可以用自己的模型密钥让 AI 帮忙排查问题。
 
-当前版本是 **3.0.0 正式版**（版本代号 `3.0.0-VS4P5`，2026-12-25），支持 macOS 和 Windows，同时提供 **FUSION**（功能完整版，含 AI、MCP 与本地 AI 历史记录）和 **LITE**（专注终端版，保留新界面、分屏、SFTP、运维工具箱与插件，不包含 AI、MCP 和本地 AI 历史记录）。Linux 用户请继续使用 [2.0](https://github.com/JiangchenShen/GETSSH/releases/tag/v2.0.0_R7K4S)，2.x 在 [`V2`](https://github.com/JiangchenShen/GETSSH/tree/V2) 分支上维护。
+当前版本是 **3.0.0 正式版**（版本代号 `3.0.0-VS4P5`，2026-12-26），支持 macOS 和 Windows，同时提供 **FUSION**（功能完整版，含 AI、MCP 与本地 AI 历史记录）和 **LITE**（专注终端版，保留新界面、分屏、SFTP、运维工具箱与插件，不包含 AI、MCP 和本地 AI 历史记录）。Linux 用户请继续使用 [2.0](https://github.com/JiangchenShen/GETSSH/releases/tag/v2.0.0_R7K4S)，2.x 在 [`V2`](https://github.com/JiangchenShen/GETSSH/tree/V2) 分支上维护。
 
 - 官网：<https://getssh.realmcloud.net>
-- 3.0.0 正式版发布说明：[docs/release-notes/v3.0.0.md](docs/release-notes/v3.0.0.md)。从 2.0 升级的详细迁移说明另见 [3.0 预览版发布说明](docs/release-notes/v3.0.0-preview.md)
+- 3.0.0 正式版发布说明：[docs/release-notes/v3.0.0_VS4P5.md](docs/release-notes/v3.0.0_VS4P5.md)。从 2.0 升级的详细迁移说明另见 [3.0 预览版发布说明](docs/release-notes/v3.0.0-preview.md)
 - 更新日志：[docs/CHANGELOG_CN.md](docs/CHANGELOG_CN.md)
 - 和 2.0 比有什么不同：见下文 [3.0 和 2.0 有什么不同](#30-和-20-有什么不同)
 
 ## 下载
 
-在 [GitHub 发布页](https://github.com/JiangchenShen/GETSSH/releases/tag/v3.0.0)下载：
+在 [GitHub 发布页](https://github.com/JiangchenShen/GETSSH/releases/tag/v3.0.0_VS4P5)下载：
 
 | 系统 | 处理器 | FUSION（功能完整版） | LITE（专注终端版） |
 |---|---|---|---|

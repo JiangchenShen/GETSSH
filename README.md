@@ -2,7 +2,7 @@
 
 English | [中文](README_CN.md)
 
-[![Version](https://img.shields.io/badge/version-3.0.0-blueviolet?style=flat-square)](https://github.com/JiangchenShen/GETSSH/releases/tag/v3.0.0)
+[![Version](https://img.shields.io/badge/version-3.0.0-blueviolet?style=flat-square)](https://github.com/JiangchenShen/GETSSH/releases/tag/v3.0.0_VS4P5)
 [![Electron](https://img.shields.io/badge/Electron-44-47848F?style=flat-square&logo=electron&logoColor=white)](https://electronjs.org/)
 [![Rust](https://img.shields.io/badge/Rust-N--API-CE4A00?style=flat-square&logo=rust&logoColor=white)](https://www.rust-lang.org/)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue?style=flat-square)](LICENSE)
@@ -13,16 +13,16 @@ GETSSH is a free, open-source SSH client for macOS and Windows.
 - Servers, passwords and private keys are stored encrypted on your computer.
 - When you want it, AI helps troubleshoot, using your own model key.
 
-The current version is **3.0.0** (`3.0.0-VS4P5`, 2026-12-25) for macOS and Windows, available in two editions: **FUSION** (full feature set with AI, MCP and local AI history) and **LITE** (terminal-focused, keeping the new UI, split panes, SFTP, Operations Toolbox and plugins without AI, MCP or local AI history). On Linux, please keep using [2.0](https://github.com/JiangchenShen/GETSSH/releases/tag/v2.0.0_R7K4S); 2.x is maintained on the [`V2`](https://github.com/JiangchenShen/GETSSH/tree/V2) branch.
+The current version is **3.0.0** (`3.0.0-VS4P5`, 2026-12-26) for macOS and Windows, available in two editions: **FUSION** (full feature set with AI, MCP and local AI history) and **LITE** (terminal-focused, keeping the new UI, split panes, SFTP, Operations Toolbox and plugins without AI, MCP or local AI history). On Linux, please keep using [2.0](https://github.com/JiangchenShen/GETSSH/releases/tag/v2.0.0_R7K4S); 2.x is maintained on the [`V2`](https://github.com/JiangchenShen/GETSSH/tree/V2) branch.
 
 - Website: <https://getssh.realmcloud.net>
-- Release notes for 3.0.0: [docs/release-notes/v3.0.0.md](docs/release-notes/v3.0.0.md). Upgrade details from 2.0 are also in the [3.0 preview release notes](docs/release-notes/v3.0.0-preview.md)
+- Release notes for 3.0.0: [docs/release-notes/v3.0.0_VS4P5.md](docs/release-notes/v3.0.0_VS4P5.md). Upgrade details from 2.0 are also in the [3.0 preview release notes](docs/release-notes/v3.0.0-preview.md)
 - Changelog: [docs/CHANGELOG_EN.md](docs/CHANGELOG_EN.md)
 - How 3.0 differs from 2.0: [What changed since 2.0](#what-changed-since-20) below
 
 ## Download
 
-From the [GitHub release](https://github.com/JiangchenShen/GETSSH/releases/tag/v3.0.0):
+From the [GitHub release](https://github.com/JiangchenShen/GETSSH/releases/tag/v3.0.0_VS4P5):
 
 | System | Processor | FUSION (Full) | LITE (Terminal-focused) |
 |---|---|---|---|

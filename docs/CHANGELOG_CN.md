@@ -6,9 +6,9 @@
 
 ---
 
-## [3.0.0] - 2026-12-25 (`3.0.0-VS4P5`)
+## [3.0.0] - 2026-12-26 (`3.0.0-VS4P5`)
 
-GETSSH 3.0 正式版（版本代号 `3.0.0-VS4P5`），同时提供 **FUSION**（功能完整版）和 **LITE**（专注终端版），支持 macOS 13 及以上与 Windows 10 及以上（共 8 个安装包）。发布说明见 [release-notes/v3.0.0.md](release-notes/v3.0.0.md)。
+GETSSH 3.0 正式版（版本代号 `3.0.0-VS4P5`），同时提供 **FUSION**（功能完整版）和 **LITE**（专注终端版），支持 macOS 13 及以上与 Windows 10 及以上（共 8 个安装包）。发布说明见 [release-notes/v3.0.0_VS4P5.md](release-notes/v3.0.0_VS4P5.md)。
 
 ### 新增
 
