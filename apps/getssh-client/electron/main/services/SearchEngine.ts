@@ -25,6 +25,17 @@ function cleanUrl(value: unknown): string | null {
   return typeof value === 'string' && value.length <= 2048 && /^https?:\/\//i.test(value) ? value : null;
 }
 
+/** Strips HTML tags iteratively and removes any residual angle brackets so nested/unclosed tags never survive. */
+function stripHtml(raw: string): string {
+  let out = raw;
+  let prev: string;
+  do {
+    prev = out;
+    out = out.replace(/<[^>]*>/g, '');
+  } while (out !== prev);
+  return out.replace(/[<>]/g, '').trim();
+}
+
 /**
  * Fetches a search page with one deadline for headers and body together, and at most 2 MB of
  * body. A server (a random public SearXNG instance, by default) that sends the headers and then
@@ -262,7 +273,7 @@ export class SearchEngine {
         url = decodeURIComponent(url.split('uddg=')[1].split('&')[0]);
       }
       
-      const snippet = clip(match[2].replace(/<[^>]+>/g, '').trim());
+      const snippet = clip(stripHtml(match[2]));
       
       if (cleanUrl(url) && snippet) {
         results.push({
@@ -307,9 +318,9 @@ export class SearchEngine {
       
       if (urlMatch && cleanUrl(urlMatch[1]) && titleMatch && snippetMatch) {
         results.push({
-          title: clip(titleMatch[1].replace(/<[^>]+>/g, '').trim()),
+          title: clip(stripHtml(titleMatch[1])),
           url: urlMatch[1],
-          snippet: clip(snippetMatch[1].replace(/<[^>]+>/g, '').trim())
+          snippet: clip(stripHtml(snippetMatch[1]))
         });
       }
     }

@@ -1,0 +1,8 @@
+name: "GETSSH CodeQL Config"
+paths-ignore:
+  - "**/*.test.ts"
+  - "**/*.test.tsx"
+  - "**/*.spec.ts"
+  - "**/*.spec.tsx"
+  - "rust-core/getssh-store/store.fake.js"
+  - "apps/getssh-client/scripts/**"

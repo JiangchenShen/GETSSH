@@ -9,9 +9,10 @@ const cpuCoresContainer = document.getElementById('cpu-cores-container');
 let previousCpus = [];
 
 window.addEventListener('message', (event) => {
+  if (!event.data || typeof event.data !== 'object') return;
   const { type, payload } = event.data;
   
-  if (type === 'sysmon:data') {
+  if (type === 'sysmon:data' && payload && typeof payload === 'object') {
     updateSystemStats(payload);
   }
 });
@@ -56,31 +57,56 @@ function calculateCpuUsage(cpus) {
   return { overall, cores: coreUsages };
 }
 
+function clampPercent(value) {
+  const num = Number(value);
+  if (!Number.isFinite(num)) return 0;
+  return Math.max(0, Math.min(100, num));
+}
+
 function updateSystemStats(data) {
-  const { cpus, mem, net } = data;
+  const { cpus, mem } = data;
   
-  if (cpus && cpus.overall !== undefined) {
+  if (cpus && cpus.overall !== undefined && Array.isArray(cpus.cores)) {
     // New Rust Sysprobe Format
-    const usageInfo = cpus;
+    const overallPct = clampPercent(cpus.overall);
     
-    cpuVal.textContent = `${Math.round(usageInfo.overall)}%`;
-    cpuBar.style.width = `${usageInfo.overall}%`;
+    cpuVal.textContent = `${Math.round(overallPct)}%`;
+    cpuBar.style.width = `${overallPct}%`;
     
-    // Render cores
+    // Render cores using DOM nodes rather than innerHTML
     if (cpuCoresContainer.children.length === 0) {
-      cpuCoresContainer.innerHTML = usageInfo.cores.map((usage, i) => `
-        <div class="core-box">
-          <div class="core-fill" id="core-fill-${i}" style="height: ${usage}%"></div>
-          <div class="core-text">C${i} <span id="core-val-${i}">${Math.round(usage)}%</span></div>
-        </div>
-      `).join('');
+      const fragment = document.createDocumentFragment();
+      cpus.cores.forEach((usage, i) => {
+        const pct = clampPercent(usage);
+        const box = document.createElement('div');
+        box.className = 'core-box';
+
+        const fill = document.createElement('div');
+        fill.className = 'core-fill';
+        fill.id = `core-fill-${i}`;
+        fill.style.height = `${pct}%`;
+
+        const text = document.createElement('div');
+        text.className = 'core-text';
+        text.append(`C${i} `);
+
+        const span = document.createElement('span');
+        span.id = `core-val-${i}`;
+        span.textContent = `${Math.round(pct)}%`;
+        text.appendChild(span);
+
+        box.append(fill, text);
+        fragment.appendChild(box);
+      });
+      cpuCoresContainer.replaceChildren(fragment);
     } else {
-      usageInfo.cores.forEach((usage, i) => {
+      cpus.cores.forEach((usage, i) => {
+        const pct = clampPercent(usage);
         const fill = document.getElementById(`core-fill-${i}`);
         const val = document.getElementById(`core-val-${i}`);
         if (fill && val) {
-          fill.style.height = `${usage}%`;
-          val.textContent = `${Math.round(usage)}%`;
+          fill.style.height = `${pct}%`;
+          val.textContent = `${Math.round(pct)}%`;
         }
       });
     }

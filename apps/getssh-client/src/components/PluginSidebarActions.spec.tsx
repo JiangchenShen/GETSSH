@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => (key === 'settings.plugins' ? '插件' : key) }) }));
 
 import { usePluginStore } from '../store/pluginStore';
+import { sanitizeSVG } from '../plugins/svgSanitizer';
 import { PluginSidebarActions } from './PluginSidebarActions';
 
 let root: Root;
@@ -71,5 +72,22 @@ describe('PluginSidebarActions', () => {
     expect(buttons().map(button => button.getAttribute('aria-label'))).toEqual(['Open again', 'Beta']);
     act(() => usePluginStore.getState().removePluginSidebarActions('alpha'));
     expect(buttons().map(button => button.getAttribute('aria-label'))).toEqual(['Beta']);
+  });
+
+  it('sanitizes plugin SVGs against XML entity expansion, dangerous schemes, and inline handlers', () => {
+    expect(sanitizeSVG('<!DOCTYPE svg [<!ENTITY lol "lol">]><svg>&lol;</svg>')).toBe('');
+    const cleaned = sanitizeSVG(
+      '<svg viewBox="0 0 24 24"><defs><linearGradient id="g1"/></defs>'
+      + '<a href="javascript:alert(1)"><path d="M0 0" fill="url(#g1)" onclick="alert(1)"/></a>'
+      + '<use href="#g1"/><use xlink:href="data:image/svg+xml;base64,PHN2Zz4="/><use href="vbscript:msgbox(1)"/>'
+      + '<script>alert(1)</script></svg>'
+    );
+    expect(cleaned).toContain('viewBox="0 0 24 24"');
+    expect(cleaned).toContain('href="#g1"');
+    expect(cleaned).not.toContain('javascript:');
+    expect(cleaned).not.toContain('data:');
+    expect(cleaned).not.toContain('vbscript:');
+    expect(cleaned).not.toContain('onclick');
+    expect(cleaned).not.toContain('<script');
   });
 });
