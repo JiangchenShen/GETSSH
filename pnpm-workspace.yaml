@@ -23,12 +23,16 @@ overrides:
   # GHSA advisories fixed in these releases, which the direct dependencies do not pull in yet.
   http-cache-semantics@^4: ^4.3.0
   source-map-js@^1: ^1.2.2
-  postcss-selector-parser@^6: ^6.1.5
-  # Patched build/test-tool dependencies for high/critical GHSA advisories.
+  postcss-selector-parser@^6: ^6.1.6
+  # Patched build/test-tool dependencies for high/critical and OSV GHSA advisories.
   cross-spawn@^7: ^7.1.1
   tar@^7: ^8.0.2
   parse5@>=7 <8.1.1: ^8.1.1
   es-toolkit@^1: ^1.53.1
+  minimatch@>=7 <11.0.8: ^11.0.8
+  semver@^5: ^5.7.3
+  semver@^6: ^6.3.2
+  semver@^7: ^7.8.6
 minimumReleaseAgeExclude:
   - '@types/node@24.19.1'
 patchedDependencies:
