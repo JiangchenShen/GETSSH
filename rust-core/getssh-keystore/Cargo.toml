@@ -26,7 +26,7 @@ zeroize = { version = "1.8.1", features = ["zeroize_derive"] }
 # pulls in at its own version. Keep it out of this list: its types only fit `windows` at that
 # version, and as a direct dependency Dependabot bumps it alone (PR 205: 0.100.0 next to 0.62.2).
 [target.'cfg(windows)'.dependencies]
-windows = { version = "0.62.2", features = [
+windows = { version = "0.101.0", features = [
     "Foundation",
     "Security_Credentials",
     "Security_Credentials_UI",
